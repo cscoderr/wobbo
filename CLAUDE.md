@@ -21,6 +21,7 @@ Read the matching file before you change a feature.
 | `RollingMoney`, `CoinJar` | [docs/features/money.md](docs/features/money.md) |
 | `PeekingPassword` | [docs/features/password.md](docs/features/password.md) |
 | `showLiquidBanner`, `showBouncySheet`, `FlipCard` | [docs/features/banner-sheet-card.md](docs/features/banner-sheet-card.md) |
+| Speed | [docs/performance.md](docs/performance.md) |
 | Tests, and drawing the README's pictures | [docs/testing.md](docs/testing.md) |
 | Versions and publishing | [docs/release.md](docs/release.md) |
 

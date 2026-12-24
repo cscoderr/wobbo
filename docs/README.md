@@ -5,6 +5,7 @@ For people who work on the package. To use it in an app, start with the [README]
 | File | Covers |
 |---|---|
 | [architecture.md](architecture.md) | The two packages, the folders, and how a sticker gets on screen |
+| [performance.md](performance.md) | What a sticker costs, and how to measure it |
 | [testing.md](testing.md) | What is tested, how to test movement, and how the pictures are made |
 | [release.md](release.md) | Versions, and publishing in the right order |
 

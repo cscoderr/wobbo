@@ -1,3 +1,7 @@
+## 0.1.1
+
+- Rewrote the README and the package description. No code changes.
+
 ## 0.1.0
 
 - First version: characters, moments and things, states and moves, recaps, ready-made parts and the spring engine.

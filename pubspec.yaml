@@ -1,6 +1,6 @@
 name: wobbo
-description: Illustrated characters that blink, look and cheer, plus springy ready-made parts, all drawn from small text files.
-version: 0.1.0
+description: Animated vector stickers that blink, react and follow the pointer, plus spring-based dialogs, tours, recaps, banners and more.
+version: 0.1.1
 repository: https://github.com/cscoderr/wobbo
 issue_tracker: https://github.com/cscoderr/wobbo/issues
 
