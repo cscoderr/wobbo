@@ -4,6 +4,8 @@ Animated vector stickers and spring-based UI components for Flutter. Stickers bl
 
 ![Wobbo demo](https://raw.githubusercontent.com/cscoderr/wobbo/main/docs/images/demo.gif)
 
+Draw your own stickers in the browser with [Wobbo Studio](https://wobbostudio.serverpod.space).
+
 ## Features
 
 - 230 built-in stickers: people, animals, food, objects, status, crypto, games and learning
@@ -179,7 +181,9 @@ Reveal(show: open, from: Alignment.bottomRight, child: Page())
 
 ## Custom stickers
 
-Write a `.sticker` file as described in [FORMAT.md](FORMAT.md), add it to your app's assets, then load it:
+[![Wobbo Studio](https://raw.githubusercontent.com/cscoderr/wobbo/main/docs/images/studio.png)](https://wobbostudio.serverpod.space)
+
+Draw a sticker in [Wobbo Studio](https://wobbostudio.serverpod.space) and export it, or write a `.sticker` file by hand as described in [FORMAT.md](FORMAT.md). Add it to your app's assets, then load it:
 
 ```dart
 await Stickers.load(['assets/my_goat.sticker']);
