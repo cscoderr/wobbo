@@ -205,6 +205,17 @@ const Sticker('my_goat', size: 120)
 
 An unknown sticker name throws in debug mode. In release mode the space stays empty and the error is reported to `FlutterError.onError`. Set `Stickers.strict` to override this.
 
+### From the terminal
+
+The [wobbo_cli](https://pub.dev/packages/wobbo_cli) package starts a sticker for you, shows it moving while you edit, and finds mistakes:
+
+```sh
+dart pub global activate wobbo_cli
+wobbo new my_goat
+wobbo preview assets/my_goat.sticker
+wobbo check
+```
+
 ### With an AI agent
 
 The [wobbo-stickers](https://github.com/cscoderr/skills#wobbo-stickers) skill teaches a coding agent to draw a sticker, look at it, fix it and put it in your app. In Claude Code:

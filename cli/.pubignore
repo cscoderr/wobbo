@@ -1,0 +1,4 @@
+/web/
+/test/page_test.dart
+.dart_tool/
+pubspec.lock

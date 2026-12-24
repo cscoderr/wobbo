@@ -12,6 +12,8 @@ A published version can be retracted, but never deleted or changed. Rehearse fir
 8. Publish the root with `flutter pub publish`.
 9. Tag it: `git tag v0.1.0 && git push --tags`.
 
+`wobbo_cli` has its own version and can go out alone, after the core it needs: `dart pub publish` in `cli/`.
+
 ## Good to know
 
 - The hint about `pubspec_overrides.yaml` is expected. That file points at the local `core/`, and is not published.

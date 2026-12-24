@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wobbo preview</title>
+<link rel="icon" href="data:,">
+<style>
+:root{--ground:#fcfcfd;--ink:#1b1b1f;--soft:#6b6b76;--line:#e6e6ee;--chip:#f2f1f8;--brand:#5b3fe0}
+.dark{--ground:#17171b;--ink:#f3f3f6;--soft:#a6a6b2;--line:#2d2d35;--chip:#26262e;--brand:#a594ff}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--ground);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)}
+#file{font-weight:650;overflow-wrap:anywhere}
+#live{color:var(--soft);margin-right:auto}
+main{flex:1;display:flex;flex-wrap:wrap}
+#show{flex:1 1 380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:20px}
+.big{width:min(440px,84vw,62vh);cursor:pointer}
+canvas{display:block;width:100%}
+#sizes{display:flex;align-items:center;gap:12px;min-height:96px}
+#panel{flex:0 1 340px;padding:20px;border-left:1px solid var(--line)}
+section{margin-bottom:22px}
+h2{font-size:13px;font-weight:600;color:var(--soft);margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:inherit;background:var(--chip);border:0;border-radius:99px;padding:6px 13px;cursor:pointer}
+button:hover{box-shadow:inset 0 0 0 1.5px var(--line)}
+button[aria-pressed=true]{background:var(--brand);color:var(--ground)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+label{display:flex;align-items:center;gap:10px}
+label+label{margin-top:8px}
+label input{flex:1;min-width:0;accent-color:var(--brand)}
+output{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
+#remarks{background:#fff0ee;color:#8f1d12;padding:10px 20px}
+.dark #remarks{background:#3a1d1b;color:#ffb9b0}
+#remarks p{margin:2px 0}
+[hidden]{display:none!important}
+@media(max-width:760px){#panel{flex:1 1 100%;border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header><span id="file"></span><span id="live" role="status"></span><button id="dark" type="button" aria-pressed="false">Dark</button></header>
+<div id="remarks" role="alert" hidden></div>
+<main>
+<div id="show"><div id="stage"></div><div id="sizes"></div></div>
+<div id="panel" hidden>
+<section><h2>Stickers in this file</h2><div class="chips" id="names"></div></section>
+<section><h2>Mood</h2><div class="chips" id="states"></div></section>
+<section><h2>Numbers</h2><div id="inputs"></div></section>
+<section><h2>Events</h2><div class="chips" id="events"></div></section>
+<section><h2>Tricks</h2><div class="chips" id="acts"></div></section>
+</div>
+</main>
+<script>matchMedia('(prefers-color-scheme: dark)').matches&&(document.body.classList.add('dark'),document.getElementById('dark').setAttribute('aria-pressed','true'))</script>
+<script src="/preview.js"></script>
+</body>
+</html>

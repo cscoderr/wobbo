@@ -3,12 +3,14 @@
 ```sh
 flutter test                              # the package
 (cd core && dart test)                    # the format
+(cd cli && dart test)                     # the command
 (cd example && flutter test)              # the gallery
 ```
 
 | File | Checks |
 |---|---|
 | `core/test/core_test.dart` | Reading, writing, reshaping, SVG, scripts, the AI guide |
+| `cli/test/cli_test.dart` | Every command, the PNG painter, the preview server |
 | `test/drawing_test.dart` | Every drawing in `assets/` can be read, and no name is used twice |
 | `test/widgets_test.dart` | Stickers and most parts |
 | `test/inputs_test.dart` | Numbers from the app: parts that follow, states they call for |

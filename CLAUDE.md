@@ -1,6 +1,6 @@
 # Wobbo: Claude notes
 
-Flutter stickers drawn from small text files: characters that blink, look and react, plus springy ready-made parts. Two packages on pub.dev from this one repository: `wobbo` (the root, Flutter) and `wobbo_core` (`core/`, plain Dart).
+Flutter stickers drawn from small text files: characters that blink, look and react, plus springy ready-made parts. Three packages on pub.dev from this one repository: `wobbo` (the root, Flutter), `wobbo_core` (`core/`, plain Dart) and `wobbo_cli` (`cli/`, the `wobbo` command).
 
 This file loads every session, so keep it short: rules that hold everywhere, and the map. What one feature does belongs in its file under `docs/features/`. Change the note in the same commit as the behaviour.
 
@@ -21,6 +21,7 @@ Read the matching file before you change a feature.
 | `RollingMoney`, `CoinJar` | [docs/features/money.md](docs/features/money.md) |
 | `PeekingPassword` | [docs/features/password.md](docs/features/password.md) |
 | `showLiquidBanner`, `showBouncySheet`, `FlipCard` | [docs/features/banner-sheet-card.md](docs/features/banner-sheet-card.md) |
+| The `wobbo` command | [docs/features/cli.md](docs/features/cli.md) |
 | Speed | [docs/performance.md](docs/performance.md) |
 | Tests, and drawing the README's pictures | [docs/testing.md](docs/testing.md) |
 | Versions and publishing | [docs/release.md](docs/release.md) |
@@ -33,6 +34,7 @@ The format itself is in [FORMAT.md](FORMAT.md), and every sticker's name in [STI
 flutter analyze lib test tool
 flutter test
 (cd core && dart analyze && dart test)
+(cd cli && dart analyze && dart test)
 (cd example && flutter analyze && flutter test)
 dart format --page-width 180 <changed files>
 
@@ -44,7 +46,7 @@ flutter test tool/catalogue.dart    # after adding or changing stickers
 ## Rules
 
 - **One reader.** `core/` is the only parser and writer of the format. Never write a second one.
-- **`core/` stays plain Dart.** No Flutter import: servers and tools use it.
+- **`core/` and `cli/` stay plain Dart.** No Flutter import: servers and tools use them.
 - **One clock.** Everything that moves uses `Clock` and `Spring`. No `AnimationController`, `Timer` or `Future.delayed` for movement: they cannot be stepped by tests.
 - **Idle means no frames.** When nothing moves, the clock sleeps. Out of sight counts as idle.
 - **Reduce Motion** is honoured by every part, through `clock.reduceMotion`.
