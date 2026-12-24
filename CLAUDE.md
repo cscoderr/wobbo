@@ -61,3 +61,4 @@ flutter test tool/catalogue.dart    # after adding or changing stickers
 - Look at the result, not only the tests: run `example/`, or draw frames with `tool/demo.dart`.
 - Say which checks ran and what was not checked, for example on a real phone.
 - Commit, push and publish only when asked. No co-author lines.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, such as `feat(tour): add a skip label` or `fix(core): keep corners when mirroring`. Types: `feat`, `fix`, `docs`, `refactor`, `perf`, `test`, `build`, `ci`, `chore`. Mark a breaking change with `!`. A release is `chore(release): 0.1.2`.
