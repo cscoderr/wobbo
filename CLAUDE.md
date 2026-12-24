@@ -17,7 +17,7 @@ Read the matching file before you change a feature.
 | `showTour` | [docs/features/tour.md](docs/features/tour.md) |
 | `showStickerDialog`, `StickerEmpty` | [docs/features/dialog-and-empty.md](docs/features/dialog-and-empty.md) |
 | `showRecap`, `Recap` | [docs/features/recap.md](docs/features/recap.md) |
-| `Letters`, `TypingDots`, `Enter`, `Bouncy` | [docs/features/text-and-entrances.md](docs/features/text-and-entrances.md) |
+| `Letters`, `TypingDots`, `Enter`, `Reveal`, `Bouncy` | [docs/features/text-and-entrances.md](docs/features/text-and-entrances.md) |
 | `RollingMoney`, `CoinJar` | [docs/features/money.md](docs/features/money.md) |
 | `PeekingPassword` | [docs/features/password.md](docs/features/password.md) |
 | `showLiquidBanner`, `showBouncySheet`, `FlipCard` | [docs/features/banner-sheet-card.md](docs/features/banner-sheet-card.md) |

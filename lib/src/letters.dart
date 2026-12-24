@@ -1,4 +1,5 @@
 import 'dart:math' as m;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/rendering.dart';
 import 'package:flutter/widgets.dart';
@@ -15,8 +16,18 @@ import 'motion.dart';
 /// It takes up its full room from the start, so nothing around it moves. Letters
 /// that join, as in Arabic, stay joined, and screen readers hear the whole text
 /// at once. New [text] arrives in the same way.
+///
+/// [Letters.words] is for a few large words, like a headline.
 class Letters extends StatefulWidget {
-  const Letters(this.text, {super.key, this.style, this.textAlign, this.delay = Duration.zero, this.pace = const Duration(milliseconds: 18)});
+  const Letters(this.text, {super.key, this.style, this.textAlign, this.delay = Duration.zero, this.pace = const Duration(milliseconds: 18), this.show = true}) : _words = false;
+
+  /// Word after word, each coming into focus.
+  ///
+  /// ```dart
+  /// Letters.words('They all watch you.', show: open, style: TextStyle(fontSize: 48))
+  /// ```
+  const Letters.words(this.text, {super.key, this.style, this.textAlign, this.delay = Duration.zero, this.pace = const Duration(milliseconds: 75), this.show = true})
+    : _words = true;
   final String text;
   final TextStyle? style;
   final TextAlign? textAlign;
@@ -24,46 +35,75 @@ class Letters extends StatefulWidget {
   /// A wait before the first letter.
   final Duration delay;
 
-  /// The time between letters. A long text goes faster, to be there within a
-  /// second.
+  /// The time between letters, or words. A long text goes faster, to be there
+  /// within a second or so.
   final Duration pace;
+
+  /// Set to false to send it away in the same manner. It keeps its room.
+  final bool show;
+  final bool _words;
 
   @override
   State<Letters> createState() => _LettersState();
 }
 
 class _LettersState extends State<Letters> with SingleTickerProviderStateMixin, ClockMixin {
-  static const _each = .13, _most = .8;
+  static const _most = .8;
+  static final _word = RegExp(r'\s*\S+\s*');
   late List<String> _parts;
   late double _start, _pace;
+  double _left = double.infinity;
+  int _turn = 0;
+
+  double get _each => widget._words ? .38 : .13;
 
   @override
   void initState() {
     super.initState();
     _begin();
+    if (!widget.show) _left = double.negativeInfinity;
   }
 
   @override
   void didUpdateWidget(Letters old) {
     super.didUpdateWidget(old);
-    if (old.text != widget.text) _begin();
+    if (old.text != widget.text || (widget.show && !old.show)) {
+      _begin();
+    } else if (old.show && !widget.show) {
+      _left = clock.now;
+      _busyFor(_pace * .5 * _parts.length + _each);
+    }
   }
 
   void _begin() {
-    _parts = [...widget.text.characters];
+    _parts = widget._words ? [for (final w in _word.allMatches(widget.text)) w[0]!] : [...widget.text.characters];
+    _left = widget.show ? double.infinity : double.negativeInfinity;
     _start = clock.now + widget.delay.inMicroseconds / 1e6;
     _pace = m.min(widget.pace.inMicroseconds / 1e6, _most / m.max(1, _parts.length));
-    clock.busy(this, true);
-    final text = widget.text;
-    clock.after(_start - clock.now + _pace * _parts.length + _each + .02, () => text == widget.text ? clock.busy(this, false) : null);
+    _busyFor(_start - clock.now + _pace * _parts.length + _each);
   }
 
-  double _at(int i) => clock.reduceMotion ? 1 : unit((clock.now - _start - i * _pace) / _each);
+  void _busyFor(double seconds) {
+    final mine = ++_turn;
+    clock.busy(this, true);
+    clock.after(seconds + .02, () => mine == _turn ? clock.busy(this, false) : null);
+  }
+
+  double _at(int i) {
+    if (clock.reduceMotion) return widget.show ? 1 : 0;
+    final here = unit((clock.now - _start - i * _pace) / _each);
+    return widget.show ? here : m.min(here, 1 - unit((clock.now - _left - i * _pace * .5) / (_each * .6)));
+  }
+
+  bool get _whole => clock.reduceMotion ? widget.show : widget.show && _at(_parts.length - 1) >= 1;
 
   @override
-  Widget build(BuildContext context) => _Rising(
-    state: this,
-    child: Text(widget.text, style: widget.style, textAlign: widget.textAlign),
+  Widget build(BuildContext context) => ExcludeSemantics(
+    excluding: !widget.show,
+    child: _Rising(
+      state: this,
+      child: Text(widget.text, style: widget.style, textAlign: widget.textAlign),
+    ),
   );
 }
 
@@ -104,12 +144,15 @@ class _RenderRising extends RenderProxyBox {
   @override
   void paint(PaintingContext context, Offset offset) {
     final text = child, words = _paragraph, parts = state._parts;
-    if (text == null || words == null || parts.isEmpty || state._at(parts.length - 1) >= 1) return super.paint(context, offset);
+    if (text == null || words == null || parts.isEmpty || state._whole) return super.paint(context, offset);
     final there = <Rect>[], c = context.canvas;
     var from = 0;
     for (final (i, part) in parts.indexed) {
       final to = from + part.length, p = state._at(i);
-      if (p <= 0) break;
+      if (p <= 0) {
+        from = to;
+        continue;
+      }
       for (final box in words.getBoxesForSelection(TextSelection(baseOffset: from, extentOffset: to))) {
         final r = box.toRect().shift(offset);
         if (r.width <= 0) continue;
@@ -118,12 +161,13 @@ class _RenderRising extends RenderProxyBox {
           last != null && (last.top - r.top).abs() < .5 && (last.right - r.left).abs() < .5 ? there.last = last.expandToInclude(r) : there.add(r);
           continue;
         }
-        final up = r.height * .3 * (1 - smooth(p));
+        final off = 1 - smooth(p), layer = Paint()..color = Color.fromRGBO(0, 0, 0, p), soft = state.widget._words ? r.height * .12 * off : 0.0;
+        if (soft > .2) layer.imageFilter = ImageFilter.blur(sigmaX: soft, sigmaY: soft, tileMode: TileMode.decal);
         c
           ..save()
-          ..translate(0, up)
-          ..clipRect(r)
-          ..saveLayer(r, Paint()..color = Color.fromRGBO(0, 0, 0, p));
+          ..translate(0, r.height * .3 * (state.widget.show ? off : -off))
+          ..saveLayer(r.inflate(soft * 3), layer)
+          ..clipRect(r);
         context.paintChild(text, offset);
         c
           ..restore()

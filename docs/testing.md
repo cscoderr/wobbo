@@ -36,6 +36,7 @@ The scripts are in `tool/`, which is kept out of git, so only the maintainer has
 | Picture | Made by |
 |---|---|
 | `docs/stickers/*.png`, `STICKERS.md` | `flutter test tool/catalogue.dart` |
+| The launch film | `tool/film/make.sh`: draws `film.dart` with `sound.py`. Needs ffmpeg and Python with numpy |
 | `docs/images/demo.gif` | `tool/demo.dart`: the two commands are at its top. Needs ffmpeg |
 
 `tool/demo.dart` draws the real widgets frame by frame, so it is also a quick way to look at a movement without a phone.

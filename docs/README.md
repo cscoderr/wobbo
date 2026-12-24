@@ -21,7 +21,7 @@ Each file says what the feature is for, how to use it, the rules it follows, and
 | [tour.md](features/tour.md) | `showTour`: a sticker that walks people through an app |
 | [dialog-and-empty.md](features/dialog-and-empty.md) | `showStickerDialog` and `StickerEmpty` |
 | [recap.md](features/recap.md) | `showRecap`: a year, a month or a match in a few loud pages |
-| [text-and-entrances.md](features/text-and-entrances.md) | `Letters`, `TypingDots`, `Enter` and `Bouncy` |
+| [text-and-entrances.md](features/text-and-entrances.md) | `Letters`, `TypingDots`, `Enter`, `Reveal` and `Bouncy` |
 | [money.md](features/money.md) | `RollingMoney` and `CoinJar` |
 | [password.md](features/password.md) | `PeekingPassword` |
 | [banner-sheet-card.md](features/banner-sheet-card.md) | `showLiquidBanner`, `showBouncySheet` and `FlipCard` |

@@ -511,6 +511,62 @@ void main() {
     });
   });
 
+  group('Reveal', () {
+    Widget w(bool show, VoidCallback tap, {bool calm = false}) => app(
+      SizedBox(
+        width: 300,
+        height: 200,
+        child: Reveal(
+          show: show,
+          from: Alignment.bottomRight,
+          child: GestureDetector(
+            onTap: tap,
+            child: const ColoredBox(
+              color: Colors.black,
+              child: Center(child: Text('next')),
+            ),
+          ),
+        ),
+      ),
+      calm: calm,
+    );
+    double seen(WidgetTester t) => t.widget<Opacity>(find.ancestor(of: find.text('next'), matching: find.byType(Opacity)).first).opacity;
+
+    testWidgets('grows from its corner, closes again, and rests', (t) async {
+      var taps = 0;
+      await t.pumpWidget(w(true, () => taps++));
+      await t.run(.15);
+      final box = t.getRect(find.byType(Reveal));
+      await t.tapAt(box.topLeft + const Offset(8, 8));
+      expect(taps, 0, reason: 'the circle has not come that far');
+      await t.tapAt(box.bottomRight - const Offset(8, 8));
+      expect(taps, 1);
+      await t.shot('reveal');
+      await t.pumpAndSettle();
+      await t.tapAt(box.topLeft + const Offset(8, 8));
+      expect(taps, 2);
+      await t.pumpWidget(w(false, () => taps++));
+      await t.run(.1);
+      await t.pumpWidget(w(true, () => taps++));
+      await t.pumpAndSettle();
+      expect(seen(t), 1, reason: 'it can turn round halfway');
+      await t.pumpWidget(w(false, () => taps++));
+      await t.pumpAndSettle();
+      expect(seen(t), 0);
+      await t.tapAt(box.center);
+      expect(taps, 2);
+      expect(t.binding.hasScheduledFrame, false);
+    });
+
+    testWidgets('fades with Reduce Motion', (t) async {
+      await t.pumpWidget(w(true, () {}, calm: true));
+      await t.run(.08);
+      expect(seen(t), inExclusiveRange(0, 1));
+      await t.pumpAndSettle();
+      expect(seen(t), 1);
+    });
+  });
+
   group('Enter', () {
     double seen(WidgetTester t, String s) => t.widget<Opacity>(find.ancestor(of: find.text(s), matching: find.byType(Opacity)).first).opacity;
 

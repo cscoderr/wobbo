@@ -14,6 +14,7 @@ export 'src/liquid_banner.dart' show LiquidBanner, showLiquidBanner;
 export 'src/motion.dart';
 export 'src/peeking_password.dart' show PeekingPassword;
 export 'src/recap.dart' show Recap, RecapBar, RecapPage, showRecap;
+export 'src/reveal.dart' show Reveal;
 export 'src/rolling_money.dart' show RollingMoney;
 export 'src/sticker.dart' show LookAtPointer, Mood, Sticker, StickerController, StickerLife;
 export 'src/sticker_dialog.dart' show StickerChoice, showStickerDialog;

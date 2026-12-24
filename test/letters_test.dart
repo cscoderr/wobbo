@@ -95,4 +95,44 @@ void main() {
     expect(find.bySemanticsLabel('Mei is writing'), findsOneWidget);
     await t.pumpWidget(const SizedBox());
   });
+
+  testWidgets('words come and go, and end as plain text', (t) async {
+    const words = 'They all watch you, wherever you go.';
+    await t.pumpWidget(page(const Text(words, style: style)));
+    final want = await look(t);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(page(const Letters.words(words, style: style)));
+    final none = ink(await look(t));
+    await run(t, .35);
+    final half = ink(await look(t, 'words_in'));
+    await run(t, 1.2);
+    expect(await look(t), want);
+    expect(half, inExclusiveRange(none, ink(want)));
+    await t.pumpAndSettle();
+    final handle = t.ensureSemantics();
+    expect(find.semantics.byLabel(words), findsOne);
+    await t.pumpWidget(page(const Letters.words(words, style: style, show: false)));
+    await run(t, .2);
+    await look(t, 'words_out');
+    await t.pumpAndSettle();
+    expect(ink(await look(t)), 0);
+    expect(find.semantics.byLabel(words), findsNothing);
+    await t.pumpWidget(page(const Letters.words(words, style: style)));
+    await t.pumpAndSettle();
+    expect(await look(t), want);
+    handle.dispose();
+    await t.pumpWidget(const SizedBox());
+  });
+
+  testWidgets('can start away, and simply switches under Reduce Motion', (t) async {
+    await t.pumpWidget(page(const Letters('Hello', style: style, show: false)));
+    await t.pumpAndSettle();
+    expect(ink(await look(t)), 0);
+    await t.pumpWidget(const SizedBox());
+    await t.pumpWidget(page(const Letters.words('Hello', style: style), calm: true));
+    expect(ink(await look(t)), greaterThan(0));
+    await t.pumpWidget(page(const Letters.words('Hello', style: style, show: false), calm: true));
+    expect(ink(await look(t)), 0);
+    await t.pumpWidget(const SizedBox());
+  });
 }

@@ -1,3 +1,9 @@
+## 0.2.0
+
+- `Letters.words`: a headline that comes into focus word by word.
+- `Letters` takes `show`, to send the text away again.
+- `Reveal`: uncovers any widget through a circle that grows from any point.
+
 ## 0.1.1
 
 - Rewrote the README and the package description. No code changes.

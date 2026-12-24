@@ -55,7 +55,7 @@ Sticker('padlock', size: 120, mood: Mood.asleep, onTap: unlock)
 | `controller` | A `StickerController` | |
 | `onTap` | Called on tap, after a hop | |
 | `onState` | Called when the sticker changes state by itself, on a tap or through its controller | |
-| `lookAt` | Global position to look at | |
+| `lookAt` | A `ValueListenable` with the global position to look at. Use `AlwaysStoppedAnimation(Offset(x, y))` for a fixed point | |
 | `blinks`, `moves` | Turn blinking and looping movement on or off | `true` |
 | `border`, `borderColor`, `edge` | Die-cut border and its outline | Scales with `size` |
 | `tint` | Recolors the dark shapes | |
@@ -97,8 +97,9 @@ MaterialApp(
 | `RollingMoney` | Amount with rolling digits |
 | `CoinJar` | Savings progress as a jar of coins |
 | `FlipCard` | Two-sided card that flips on tap or drag |
-| `Letters`, `TypingDots` | Text that appears letter by letter, and a typing indicator |
+| `Letters`, `Letters.words`, `TypingDots` | Text that appears letter by letter or word by word, and a typing indicator |
 | `Enter` | Entrance and exit animation for any widget |
+| `Reveal` | Circular reveal of any widget, from any point |
 | `Bouncy` | Press animation for any widget |
 
 ### Tour
@@ -172,6 +173,8 @@ CoinJar(coins: (saved / goal * CoinJar.capacity).floor(), icon: 'plane')
 ```dart
 Column(children: Enter.all([Header(), Chart(), Button()]))   // staggered
 Enter(show: open, from: From.right, child: Panel())           // in and out
+Letters.words('Your year', show: open)                        // word by word
+Reveal(show: open, from: Alignment.bottomRight, child: Page())
 ```
 
 ## Custom stickers

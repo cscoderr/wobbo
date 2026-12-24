@@ -84,6 +84,7 @@ class _GalleryPageState extends State<GalleryPage> {
               _Part('Tour', [const Text('A sticker that walks people through your app.'), const SizedBox(height: 12), _Button('Show me round', tour)]),
               _Part('Dialog', [const Text('For the things people should not miss.'), const SizedBox(height: 12), _Button('Tell me something', ask)]),
               const _Part('Letters', [Hello()]),
+              const _Part('Letters.words and Reveal', [Curtain()]),
               _Part('Empty page', [
                 const SizedBox(
                   height: 300,
@@ -298,5 +299,49 @@ class _HelloState extends State<Hello> {
         ),
       ),
     ],
+  );
+}
+
+class Curtain extends StatefulWidget {
+  const Curtain({super.key});
+  @override
+  State<Curtain> createState() => _CurtainState();
+}
+
+class _CurtainState extends State<Curtain> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onTap: () => setState(() => _open = !_open),
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(26),
+      child: SizedBox(
+        height: 180,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            const ColoredBox(
+              color: Color(0xFFF1F1F4),
+              child: Center(child: Text('Tap to open')),
+            ),
+            Reveal(
+              show: _open,
+              child: ColoredBox(
+                color: const Color(0xFF6A3BD9),
+                child: Center(
+                  child: Letters.words(
+                    'Somebody is home.',
+                    show: _open,
+                    delay: const Duration(milliseconds: 250),
+                    style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, color: Colors.white),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 }
