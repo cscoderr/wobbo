@@ -69,7 +69,7 @@ This robot starts asleep. A tap wakes it, it waves, and it dozes off again after
 | `part NAME x,y` | names a piece that moves as one, and the point it turns round, like a shoulder |
 | `~NAME` before a shape | puts the shape in that part. Eyes and whole clips too |
 | `move NAME SECONDS PART turn a b c ...` | turns the part through those degrees, evenly spread over the time, eased, again and again |
-| the same with `x`, `y` or `size` | slides it that far, or scales it in per cent. Lines with the same move name play together |
+| the same with `x`, `y`, `size`, `wide` or `tall` | slides it that far, or scales it in per cent: evenly, or one way only. Lines with the same move name play together |
 | `state NAME ...` | what a state means, in any of these words: |
 | `eyes L R` | how open each eye is: 1 open, 0 shut, -1 shut and smiling, 1.2 wide. One number does both |
 | `look x,y` | where the eyes point, from -1 to 1 |
@@ -82,5 +82,31 @@ This robot starts asleep. A tap wakes it, it waves, and it dozes off again after
 | `on EVENT ... do ACTION` | does something as well, or instead: `on tap do spin`, `on tap happy do hop` |
 
 The actions are `hop`, `spin`, `flip`, `shake`, `grow` and `squash`. They move the whole drawing once, and work on things without a face.
+
+## Numbers from your app
+
+A drawing can follow a number, such as a charge, a rating or a score.
+
+```
+@battery
+input charge 0 100 60
+part level 150,262
+~level f 58d68d R 80,60 140 202 12
+tie charge level tall 0 100
+when charge <= 0 asleep
+when charge < 20 sad
+when charge >= 100 happy
+```
+
+| Line | Does |
+|---|---|
+| `input NAME FROM TO` | a number your app can set, and its two ends. A third number is where it begins; `FROM` without it |
+| `tie INPUT PART turn a b c ...` | the part follows the input: at `a` when it is at `FROM`, at the last one when it is at `TO`, and evenly spread between. It gets there on a spring |
+| the same with `x`, `y`, `size`, `wide` or `tall` | as in a move. A part scales from its own point, so put that at the bottom of what should fill up |
+| `when INPUT < NUMBER STATE` | the state to be in while that is true. Also `<=`, `>`, `>=` and `=`. The first line that is true wins |
+
+While a `when` line is true, its state stands in for the starting one: after `then calm`, a battery that is nearly empty is sad again. A picture of a drawing, like an SVG, shows its parts where they were drawn.
+
+In Flutter: `Sticker('battery', inputs: {'charge': 40})`, or `controller.set('charge', 40)`.
 
 The white sticker border follows every `f` and `s` outside a clip by itself. Do not draw it.

@@ -116,7 +116,7 @@ class Drawing {
           ..save()
           ..translate(at.x + pose!.x, at.y + pose.y)
           ..rotate(pose.turn)
-          ..scale(pose.size)
+          ..scale(pose.size * pose.wide, pose.size * pose.tall)
           ..translate(-at.x, -at.y);
       }
       if (l.eye case final eye?) {
@@ -303,11 +303,11 @@ class Drawing {
 
 /// How far a part is from where it was drawn.
 class Pose {
-  const Pose({this.turn = 0, this.x = 0, this.y = 0, this.size = 1});
+  const Pose({this.turn = 0, this.x = 0, this.y = 0, this.size = 1, this.wide = 1, this.tall = 1});
 
   /// In radians, round the part's own point.
   final double turn;
-  final double x, y, size;
+  final double x, y, size, wide, tall;
 }
 
 class _Layer {

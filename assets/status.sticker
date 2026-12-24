@@ -313,3 +313,28 @@ f 34395c R 82,234 136 34 12
 f ffc93c R 122,246 56 10 5
 state arrive then calm .2 do hop
 on tap do spin
+
+@battery
+input charge 0 100 60
+part level 150,262
+f 3a415c R 116,26 68 44 14
+f eef1f7 R 72,52 156 216 40
+?!sad ~level f 58d68d R 80,60 140 202 12
+?sad ~level f ff7a6b R 80,60 140 202 12
+s 3a415c 18 R 72,52 156 216 40
+f ffffff66 R 94,78 14 62 7
+eye 120,144 20,25 4 14
+eye 180,144 20,25 -4 14
+f ff8a9a E 104,184 12 8 0
+f ff8a9a E 196,184 12 8 0
+?calm s 1f2438 7 C 132,192 150,203 168,192
+?sad s 1f2438 7 C 134,204 150,193 166,204
+?happy f 1f2438 S 122,186! 150,193 178,186! 168,212 150,220 132,212
+?happy f ff8a9a E 150,212 11 5 0
+?surprised f 1f2438 E 150,200 9 12 0
+tie charge level tall 0 100
+when charge <= 0 asleep
+when charge < 20 sad
+when charge >= 100 happy
+on tap laugh
+state laugh then calm 1.6

@@ -85,6 +85,7 @@ class _GalleryPageState extends State<GalleryPage> {
               _Part('Dialog', [const Text('For the things people should not miss.'), const SizedBox(height: 12), _Button('Tell me something', ask)]),
               const _Part('Letters', [Hello()]),
               const _Part('Letters.words and Reveal', [Curtain()]),
+              const _Part('Following a number', [Charge()]),
               _Part('Empty page', [
                 const SizedBox(
                   height: 300,
@@ -198,6 +199,24 @@ const _year = [
   RecapPage(Color(0xFFFF6FAE), title: 'You ate', number: 96, suffix: ' tacos', sticker: 'taco', rain: 'taco', caption: 'No regrets'),
   RecapPage(Color(0xFF12A366), title: 'And you saved', number: 2450, prefix: r'$', sticker: 'penguin', rain: 'coin', caption: 'Drinks are on you'),
 ];
+
+class Charge extends StatefulWidget {
+  const Charge({super.key});
+  @override
+  State<Charge> createState() => _ChargeState();
+}
+
+class _ChargeState extends State<Charge> {
+  double _charge = 60;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    children: [
+      Sticker('battery', size: 130, inputs: {'charge': _charge}),
+      Slider(value: _charge, max: 100, label: 'Charge', onChanged: (v) => setState(() => _charge = v)),
+    ],
+  );
+}
 
 class _Part extends StatelessWidget {
   const _Part(this.title, this.children);

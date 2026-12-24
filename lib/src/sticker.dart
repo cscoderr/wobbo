@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as m;
 
 import 'package:flutter/foundation.dart';
@@ -107,12 +108,14 @@ class StickerLife {
   /// Takes on a drawing's script, and begins in [state] or where the script says.
   void meet(Script script, [String? state]) {
     _script = script;
-    _enter(state ?? script.start ?? Mood.calm, first: true);
+    _follow();
+    _enter(state ?? home, first: true);
   }
 
   /// Changes the script but not the state, for an editor.
   void relearn(Script script) {
     _script = script;
+    _follow();
     _enter(_state, first: true);
   }
 
@@ -121,6 +124,69 @@ class StickerLife {
     if (state == _state) return;
     _check(state);
     _enter(state);
+  }
+
+  /// The state it rests in: what its inputs call for, or else the one it starts in.
+  String get home => _called ?? _script.start ?? Mood.calm;
+  String? _called;
+
+  /// What the app said each input is, and a spring that goes there.
+  final Map<String, double> _values = {};
+  final Map<String, Spring> _inputs = {};
+
+  void _follow() {
+    _inputs.removeWhere((name, spring) {
+      final gone = _script.input(name) == null;
+      if (gone) clock.remove(spring);
+      return gone;
+    });
+    for (final i in _script.inputs) {
+      final v = i.clamp(_values[i.name] ?? i.start), spring = _inputs[i.name];
+      spring == null ? _inputs[i.name] = Spring(clock, v, response: .5, damping: .8) : spring.to(v);
+    }
+    _called = _script.called(_values);
+  }
+
+  /// Sets a number the drawing listens to, like `set('charge', 40)`. Parts that
+  /// are tied to it follow, and it may call for another state. Outside its range
+  /// it stops at the end.
+  void set(String input, num value) {
+    assert(value.isFinite, 'Wobbo: "$input" should be a real number, not $value.');
+    if (!value.isFinite) return;
+    final i = _script.input(input);
+    if (i == null) {
+      _checkInput(input);
+      _values[input] = value.toDouble();
+      return;
+    }
+    final v = _values[input] = i.clamp(value.toDouble());
+    _inputs[input]!.to(v);
+    final called = _script.called(_values);
+    if (called == _called) return;
+    _called = called;
+    if (home != _state) _enter(home);
+  }
+
+  /// What an input was set to, or where it begins. Null when there is none.
+  double? value(String input) {
+    final i = _script.input(input);
+    return i == null ? null : _values[input] ?? i.start;
+  }
+
+  void _checkInput(String input, [Script? script]) {
+    assert(() {
+      final d = _of;
+      if (d == null || !_warned.add('${d.name} input $input')) return true;
+      final known = [for (final i in (script ?? _script).inputs) i.name], near = closest(input, known);
+      debugPrint(
+        'Wobbo: "${d.name}" has no input called "$input".${near != null
+            ? ' Did you mean "$near"?'
+            : known.isEmpty
+            ? ''
+            : ' It has ${known.join(', ')}.'}',
+      );
+      return true;
+    }());
   }
 
   static final Set<String> _warned = {};
@@ -140,10 +206,13 @@ class StickerLife {
   bool fire(String event) {
     final answer = _script.answer(event, _state);
     if (answer == null) return false;
-    if (answer.to case final to?) _enter(to);
+    if (answer.to case final to?) _enter(_rest(to));
     if (answer.act case final act?) play(act);
     return true;
   }
+
+  /// Back to the start means back to what the inputs call for.
+  String _rest(String to) => to == (_script.start ?? Mood.calm) ? home : to;
 
   void _enter(String state, {bool first = false}) {
     final was = _state, visit = ++_visit, rule = _script.rule(state);
@@ -167,7 +236,7 @@ class StickerLife {
     if (rule.then case final next?) {
       clock.after(rule.after, () {
         if (_gone || visit != _visit) return;
-        _enter(next);
+        _enter(_rest(next));
         if (rule.act case final act?) play(act);
       });
     }
@@ -185,16 +254,26 @@ class StickerLife {
 
   Map<String, Pose> _poses() {
     _keepMoving();
-    if (_playing.isEmpty || _lively.x == 0 || clock.reduceMotion) return const {};
+    final still = _playing.isEmpty || _lively.x == 0 || clock.reduceMotion;
+    if (still && _script.ties.isEmpty) return const {};
     final sums = <String, List<double>>{};
-    for (final p in _playing) {
+    void add(String part, Way way, double v) {
+      final sum = sums[part] ??= [0, 0, 0, 1, 1, 1];
+      way.scales ? sum[way.index] *= 1 + v / 100 : sum[way.index] += v;
+    }
+
+    for (final t in _script.ties) {
+      add(t.part, t.way, t.at(_script.input(t.input)!.along(_inputs[t.input]!.x)) - t.way.rest);
+    }
+    for (final p in still ? const <_Playing>[] : _playing) {
       for (final t in _script.moves) {
         if (t.move != p.name) continue;
-        final v = (t.at(clock.now - p.since) - t.rest) * p.weight.x * _lively.x, sum = sums[t.part] ??= [0, 0, 0, 1];
-        t.way == Way.size ? sum[3] *= 1 + v / 100 : sum[t.way.index] += v;
+        add(t.part, t.way, (t.at(clock.now - p.since) - t.rest) * p.weight.x * _lively.x);
       }
     }
-    return {for (final MapEntry(:key, value: v) in sums.entries) key: Pose(turn: v[0] * m.pi / 180, x: v[1], y: v[2], size: m.max(0, v[3]))};
+    return {
+      for (final MapEntry(:key, value: v) in sums.entries) key: Pose(turn: v[0] * m.pi / 180, x: v[1], y: v[2], size: m.max(0, v[3]), wide: m.max(0, v[4]), tall: m.max(0, v[5])),
+    };
   }
 
   void _blinkLater() {
@@ -265,7 +344,7 @@ class StickerLife {
   void dispose() {
     _gone = true;
     clock.busy(this, false);
-    [hop, tilt, _lively, _spin, _flip, _grow, _squash, shut, _blink, _reach, _left, _right, for (final p in _playing) p.weight].forEach(clock.remove);
+    [hop, tilt, _lively, _spin, _flip, _grow, _squash, shut, _blink, _reach, _left, _right, ..._inputs.values, for (final p in _playing) p.weight].forEach(clock.remove);
   }
 
   /// Paints [d] filling [size], standing on the bottom edge. [mood] wins over
@@ -336,6 +415,13 @@ class StickerController {
   /// Goes to a state: one of [Mood], or a word of your own.
   void go(String state) => _life?.go(state);
 
+  /// Sets a number the drawing listens to: `set('charge', 40)`. Its `input`
+  /// lines say which there are. A sticker's own `inputs` do the same.
+  void set(String input, num value) => _life?.set(input, value);
+
+  /// What an input is set to, or null when there is none of that name.
+  double? value(String input) => _life?.value(input);
+
   /// Tells the drawing that something happened. Its `on` lines say what then.
   /// Returns false when none of them listens for it.
   bool fire(String event) => _life?.fire(event) ?? false;
@@ -402,6 +488,7 @@ class Sticker extends StatefulWidget {
     super.key,
     this.size = 96,
     this.mood,
+    this.inputs = const {},
     this.border,
     this.borderColor = const Color(0xFFFFFFFF),
     this.edge = const Color(0xFFE2E2E8),
@@ -421,6 +508,7 @@ class Sticker extends StatefulWidget {
     super.key,
     this.size = 96,
     this.mood,
+    this.inputs = const {},
     this.border,
     this.borderColor = const Color(0xFFFFFFFF),
     this.edge = const Color(0xFFE2E2E8),
@@ -446,6 +534,10 @@ class Sticker extends StatefulWidget {
   /// Which state to be in. See [Mood]. By default the drawing's own starting
   /// state, which is calm for most. Setting another one later goes there.
   final String? mood;
+
+  /// Numbers for the drawing to follow, like `{'charge': 40}` for the battery.
+  /// See `input` in FORMAT.md. Change one and it goes there on a spring.
+  final Map<String, num> inputs;
 
   /// The white die-cut margin; 0 for none. By default it grows with [size].
   final double? border;
@@ -487,10 +579,12 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
   StickerLife _born() => StickerLife(clock, blinks: widget.blinks)
     ..moves = widget.moves
     ..onState = (s) {
-      if (!_told) widget.onState?.call(s);
+      if (_told) return;
+      // An app may answer with setState, which has to wait until this build is over.
+      _building ? scheduleMicrotask(() => mounted ? widget.onState?.call(s) : null) : widget.onState?.call(s);
     };
 
-  bool _told = false;
+  bool _told = false, _building = false;
 
   static final Set<String> _missed = {};
 
@@ -500,7 +594,14 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
     final d = _drawing;
     if (d == null || identical(d, _known)) return;
     _life._of = d;
-    if (_known?.name != d.name) _life._check(widget.mood);
+    if (_known?.name != d.name) {
+      _life._check(widget.mood);
+      _life._values.clear();
+      for (final MapEntry(:key, :value) in widget.inputs.entries) {
+        _life._values[key] = value.toDouble();
+        if (d.script.input(key) == null) _life._checkInput(key, d.script);
+      }
+    }
     _known?.name == d.name ? _life.relearn(d.script) : _life.meet(d.script, widget.mood);
     _known = d;
   }
@@ -523,9 +624,14 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
       ..blinks = widget.blinks
       ..moves = widget.moves;
     _meet();
+    _building = true;
+    for (final MapEntry(:key, :value) in widget.inputs.entries) {
+      if (old.inputs[key] != value) _life.set(key, value);
+    }
+    _building = false;
     if (old.mood != widget.mood) {
       _told = true;
-      _life.go(widget.mood ?? _known?.script.start ?? Mood.calm);
+      _life.go(widget.mood ?? _life.home);
       _told = false;
     }
     if (old.controller != widget.controller && old.controller?._life == _life) old.controller?._life = null;

@@ -163,7 +163,7 @@ class Shape {
         if (n.length != 6) throw const FormatException('an eye is: eye x,y rx,ry tilt pupil');
         return Shape(ShapeKind.eye, Outline.ellipse(n[0], n[1], n[2], n[3], n[4]), mood: mood, pupil: n[5]);
     }
-    throw FormatException('"${t[0]}" is not one of f, s, d, clip, endclip, eye, part, move, state, on, start');
+    throw FormatException('"${t[0]}" is not one of f, s, d, clip, endclip, eye, part, move, state, on, start, input, tie, when');
   }
 
   /// The line, or lines, that draw it.
@@ -225,14 +225,17 @@ class Art {
   /// finer than anyone can see.
   String write([int digits = 1]) {
     String n(double v) => _write(v, digits < 2 ? 2 : digits);
-    final Script(:start, :parts, :moves, :states, :triggers) = script;
+    final Script(:start, :parts, :moves, :states, :triggers, :inputs, :ties, :whens) = script;
     return '${[
       '@$name${width == 300 && height == 300 ? '' : ' ${_write(width, digits)} ${_write(height, digits)}'}',
       if (start != null) 'start $start',
+      for (final i in inputs) ['input', i.name, n(i.from), n(i.to), if (i.start != i.from) n(i.start)].join(' '),
       for (final p in parts) 'part ${p.name} ${_write(p.x, digits)},${_write(p.y, digits)}',
       for (final s in shapes) s.write(digits),
       for (final m in moves) 'move ${m.move} ${n(m.seconds)} ${m.part} ${m.way.name} ${m.values.map(n).join(' ')}',
+      for (final t in ties) 'tie ${t.input} ${t.part} ${t.way.name} ${t.values.map(n).join(' ')}',
       for (final s in states) ['state ${s.name}', if (s.left != null || s.right != null) 'eyes ${n(s.left ?? 1)}${s.left == s.right ? '' : ' ${n(s.right ?? 1)}'}', if (s.look case (:final x, :final y)) 'look ${n(x)},${n(y)}', if (s.like != null) 'like ${s.like}', if (s.plays.isNotEmpty) 'play ${s.plays.join(',')}', if (s.then != null) 'then ${s.then} ${n(s.after)}', if (s.then != null && s.act != null) 'do ${s.act!.name}'].join(' '),
+      for (final w in whens) 'when ${w.input} ${w.sign} ${n(w.than)} ${w.to}',
       for (final t in triggers) ['on', t.event, ?t.from, ?(t.to ?? t.from), if (t.act != null) 'do ${t.act!.name}'].join(' '),
     ].join('\n')}\n';
   }
@@ -251,7 +254,11 @@ class Art {
       if (all.isEmpty) return;
       final script = all.last.script;
       for (final (where, text, what, name) in wanted) {
-        final known = what == 'part' ? script.part(name) != null : script.moves.any((m) => m.move == name);
+        final known = switch (what) {
+          'part' => script.part(name) != null,
+          'input' => script.input(name) != null,
+          _ => script.moves.any((m) => m.move == name),
+        };
         if (!known) throw StickerFormatException(where, text, 'there is no $what called "$name"');
       }
       wanted.clear();
@@ -306,7 +313,9 @@ class Art {
   }
 }
 
-const _directives = {'start', 'part', 'move', 'state', 'on'};
+const _directives = {'start', 'part', 'move', 'state', 'on', 'input', 'tie', 'when'};
+
+Way? _way(String? s) => Way.values.where((w) => w.name == s).firstOrNull;
 
 void _directive(List<String> t, Script s, void Function(String what, String name) want) {
   switch (t[0]) {
@@ -319,12 +328,30 @@ void _directive(List<String> t, Script s, void Function(String what, String name
       if (s.part(t[1]) != null) throw FormatException('there are two parts called "${t[1]}"');
       s.parts.add(Part(t[1], _number(at[0]), _number(at[1])));
     case 'move':
-      final way = Way.values.where((w) => t.length > 4 && w.name == t[4]).firstOrNull;
-      if (way == null || t.length < 7) throw const FormatException('a move is: move NAME seconds PART turn|x|y|size value value ...');
+      final way = _way(t.elementAtOrNull(4));
+      if (way == null || t.length < 7) throw const FormatException('a move is: move NAME seconds PART turn|x|y|size|wide|tall value value ...');
       final seconds = _number(t[2]);
       if (seconds < .05) throw const FormatException('a move needs a time above 0');
       want('part', t[3]);
       s.moves.add(Track(t[1], seconds, t[3], way, [for (final v in t.skip(5)) _number(v)]));
+    case 'input':
+      if (t.length != 4 && t.length != 5) throw const FormatException('an input is: input NAME FROM TO, and it may end with where it begins');
+      if (s.input(t[1]) != null) throw FormatException('there are two inputs called "${t[1]}"');
+      final from = _number(t[2]), to = _number(t[3]), start = t.length == 5 ? _number(t[4]) : from;
+      if (from == to) throw const FormatException('an input needs two different ends');
+      final input = Input(t[1], from, to, start);
+      if (input.clamp(start) != start) throw const FormatException('an input should begin between its ends');
+      s.inputs.add(input);
+    case 'tie':
+      final way = _way(t.elementAtOrNull(3));
+      if (way == null || t.length < 6) throw const FormatException('a tie is: tie INPUT PART turn|x|y|size|wide|tall value value ...');
+      want('input', t[1]);
+      want('part', t[2]);
+      s.ties.add(Tie(t[1], t[2], way, [for (final v in t.skip(4)) _number(v)]));
+    case 'when':
+      if (t.length != 5 || !When.signs.contains(t[2])) throw const FormatException('a when is: when INPUT < NUMBER STATE, with one of < <= > >= =');
+      want('input', t[1]);
+      s.whens.add(When(t[1], t[2], _number(t[3]), t[4]));
     case 'on':
       final does = t.length > 3 && t[t.length - 2] == 'do', to = t.sublist(t.length < 2 ? t.length : 2, does ? t.length - 2 : t.length);
       if (to.length > 2 || to.isEmpty && !does) throw const FormatException('a trigger is: on EVENT STATE, or on EVENT FROM TO, and it may end with: do ACTION');

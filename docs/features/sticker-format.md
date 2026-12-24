@@ -24,6 +24,7 @@ print(art.toSvg(mood: 'happy'));
 |---|---|
 | `Art`, `Shape`, `Outline`, `Knot` | A drawing as data you can change |
 | `Script`, `Part`, `Track`, `StateRule`, `Trigger` | States, moves, and what leads where |
+| `Input`, `Tie`, `When` | Numbers from the app, the parts that follow them, and the states they call for |
 | `Shape.transform` | Sizes, mirrors, turns and moves a shape |
 | `toSvg` | One state, standing still |
 | `drawingGuide`, `drawingRequest` | What to tell an AI so that it can draw in this format |

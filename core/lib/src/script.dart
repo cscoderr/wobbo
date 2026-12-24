@@ -1,11 +1,14 @@
 /// How a drawing behaves: its states, what moves in them, and what makes it go
 /// from one to another. All of it is optional.
 class Script {
-  Script({this.start, List<Part>? parts, List<Track>? moves, List<StateRule>? states, List<Trigger>? triggers})
+  Script({this.start, List<Part>? parts, List<Track>? moves, List<StateRule>? states, List<Trigger>? triggers, List<Input>? inputs, List<Tie>? ties, List<When>? whens})
     : parts = parts ?? [],
       moves = moves ?? [],
       states = states ?? [],
-      triggers = triggers ?? [];
+      triggers = triggers ?? [],
+      inputs = inputs ?? [],
+      ties = ties ?? [],
+      whens = whens ?? [];
 
   /// The state it begins in; calm when it does not say.
   String? start;
@@ -16,10 +19,36 @@ class Script {
   final List<StateRule> states;
   final List<Trigger> triggers;
 
-  bool get isEmpty => start == null && parts.isEmpty && moves.isEmpty && states.isEmpty && triggers.isEmpty;
+  /// The numbers an app can set, the parts that follow them, and the states
+  /// they call for.
+  final List<Input> inputs;
+  final List<Tie> ties;
+  final List<When> whens;
 
-  Script copy() =>
-      Script(start: start, parts: [for (final p in parts) p.copy()], moves: [for (final m in moves) m.copy()], states: [for (final s in states) s.copy()], triggers: [...triggers]);
+  bool get isEmpty => start == null && parts.isEmpty && moves.isEmpty && states.isEmpty && triggers.isEmpty && inputs.isEmpty && ties.isEmpty && whens.isEmpty;
+
+  Script copy() => Script(
+    start: start,
+    parts: [for (final p in parts) p.copy()],
+    moves: [for (final m in moves) m.copy()],
+    states: [for (final s in states) s.copy()],
+    triggers: [...triggers],
+    inputs: [...inputs],
+    ties: [for (final t in ties) t.copy()],
+    whens: [...whens],
+  );
+
+  Input? input(String? name) => inputs.where((i) => i.name == name).firstOrNull;
+
+  /// The state that [values] call for: that of the first [When] that is true,
+  /// or null when none is. An input that is not in [values] is where it begins.
+  String? called(Map<String, double> values) {
+    for (final w in whens) {
+      final v = values[w.input] ?? input(w.input)?.start;
+      if (v != null && w.holds(v)) return w.to;
+    }
+    return null;
+  }
 
   Part? part(String? name) => parts.where((p) => p.name == name).firstOrNull;
 
@@ -88,8 +117,19 @@ class Part {
   Part copy() => Part(name, x, y);
 }
 
-/// What a [Track] changes.
-enum Way { turn, x, y, size }
+/// What a [Track] or a [Tie] changes. [wide] and [tall] stretch one way only.
+enum Way {
+  turn,
+  x,
+  y,
+  size,
+  wide,
+  tall;
+
+  /// Whether it is in per cent, and so rests at 100.
+  bool get scales => index >= size.index;
+  double get rest => scales ? 100 : 0;
+}
 
 /// One line of a move: what happens to one part, over and over.
 class Track {
@@ -101,10 +141,10 @@ class Track {
   Way way;
 
   /// Evenly spread in time. Degrees for a turn, units for x and y, and per cent
-  /// for size.
+  /// for size, wide and tall.
   List<double> values;
 
-  double get rest => way == Way.size ? 100 : 0;
+  double get rest => way.rest;
   Track copy() => Track(move, seconds, part, way, [...values]);
 
   /// The value [t] seconds in, easing in and out of every key.
@@ -156,6 +196,62 @@ class StateRule {
   /// on the way.
   StateRule leading(String? to, double seconds, [Act? act]) =>
       StateRule(name, left: left, right: right, look: look, like: like, plays: [...plays], then: to, after: to == null ? 0 : seconds, act: to == null ? null : act);
+}
+
+/// A number that an app sets, like a battery's charge, and its range.
+class Input {
+  const Input(this.name, this.from, this.to, [double? start]) : start = start ?? from;
+  final String name;
+
+  /// The two ends. [from] may be the larger one.
+  final double from, to;
+
+  /// What it is until the app says otherwise.
+  final double start;
+
+  double clamp(double v) => from < to ? v.clamp(from, to) : v.clamp(to, from);
+
+  /// How far along [v] is, from 0 to 1.
+  double along(double v) => ((v - from) / (to - from)).clamp(0, 1);
+}
+
+/// "This part follows that input."
+class Tie {
+  Tie(this.input, this.part, this.way, this.values);
+  String input, part;
+  Way way;
+
+  /// Evenly spread over the input's range, in the units of [Track.values].
+  List<double> values;
+
+  Tie copy() => Tie(input, part, way, [...values]);
+
+  /// The value when the input is [along] its range, from 0 to 1.
+  double at(double along) {
+    final n = values.length - 1, u = along * n, i = u.floor().clamp(0, n - 1);
+    return values[i] + (values[i + 1] - values[i]) * (u - i);
+  }
+}
+
+/// "While the input is below 20, be sad." While one is true, its state stands in
+/// for the one the drawing starts in.
+class When {
+  const When(this.input, this.sign, this.than, this.to);
+  final String input;
+
+  /// One of [signs].
+  final String sign;
+  final double than;
+  final String to;
+  static const signs = ['<', '<=', '>', '>=', '='];
+
+  bool holds(double v) => switch (sign) {
+    '<' => v < than,
+    '<=' => v <= than,
+    '>' => v > than,
+    '>=' => v >= than,
+    _ => v == than,
+  };
 }
 
 /// "On this event, go to that state", or do something, or both.

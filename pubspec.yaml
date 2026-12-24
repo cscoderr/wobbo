@@ -11,7 +11,7 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  wobbo_core: ^0.1.0
+  wobbo_core: ^0.2.0
 
 dev_dependencies:
   flutter_test:

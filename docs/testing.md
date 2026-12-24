@@ -11,6 +11,7 @@ flutter test                              # the package
 | `core/test/core_test.dart` | Reading, writing, reshaping, SVG, scripts, the AI guide |
 | `test/drawing_test.dart` | Every drawing in `assets/` can be read, and no name is used twice |
 | `test/widgets_test.dart` | Stickers and most parts |
+| `test/inputs_test.dart` | Numbers from the app: parts that follow, states they call for |
 | `test/speed_test.dart` | Stickers rest when nobody can see them, and come back |
 | `test/friendly_test.dart` | Wrong names, empty pages, translated labels, and that `STICKERS.md` is complete |
 | `test/letters_test.dart`, `test/sticker_dialog_test.dart`, `test/tour_test.dart` | Those features |

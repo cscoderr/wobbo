@@ -1,5 +1,8 @@
 ## 0.2.0
 
+- Stickers can follow a number from your app: `Sticker('battery', inputs: {'charge': 40})`, or `controller.set('charge', 40)`. In a sticker file, `input` names the number, `tie` moves a part with it and `when` picks a state. See FORMAT.md.
+- New sticker: `battery`.
+- Moves can stretch a part one way only, with `wide` and `tall`.
 - `Letters.words`: a headline that comes into focus word by word.
 - `Letters` takes `show`, to send the text away again.
 - `Reveal`: uncovers any widget through a circle that grows from any point.

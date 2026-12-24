@@ -8,8 +8,9 @@ Draw your own stickers in the browser with [Wobbo Studio](https://wobbostudio.se
 
 ## Features
 
-- 230 built-in stickers: people, animals, food, objects, status, crypto, games and learning
+- 231 built-in stickers: people, animals, food, objects, status, crypto, games and learning
 - Moods, custom states and triggers, controlled from code or from the sticker file
+- Stickers that follow your app's numbers, such as a charge or a rating
 - Ready-made components: tours, dialogs, recaps, banners, sheets, a password field, animated amounts
 - Custom stickers in a small [text format](FORMAT.md)
 - An interruptible spring engine for your own animations
@@ -54,6 +55,7 @@ Sticker('padlock', size: 120, mood: Mood.asleep, onTap: unlock)
 |---|---|---|
 | `size` | Width. The height follows the drawing | `96` |
 | `mood` | State to show | Set by the drawing |
+| `inputs` | Numbers for the drawing to follow, such as `{'charge': 40}` | |
 | `controller` | A `StickerController` | |
 | `onTap` | Called on tap, after a hop | |
 | `onState` | Called when the sticker changes state by itself, on a tap or through its controller | |
@@ -76,6 +78,16 @@ cat.go(Mood.surprised);   // change state
 cat.play(Act.spin);       // hop, spin, flip, shake, grow or squash
 cat.fire('dinner');       // trigger a custom event defined in the sticker file
 ```
+
+### Follow a number
+
+```dart
+Sticker('battery', inputs: {'charge': charge})   // fills up, and is sad below 20
+
+controller.set('charge', 40);                    // the same, from a controller
+```
+
+It moves to each new value on a spring. Your own stickers can do this too, with three lines of text: see [Numbers from your app](FORMAT.md#numbers-from-your-app).
 
 ### Follow the pointer
 
@@ -192,6 +204,17 @@ const Sticker('my_goat', size: 120)
 ```
 
 An unknown sticker name throws in debug mode. In release mode the space stays empty and the error is reported to `FlutterError.onError`. Set `Stickers.strict` to override this.
+
+### With an AI agent
+
+The [wobbo-stickers](https://github.com/cscoderr/skills#wobbo-stickers) skill teaches a coding agent to draw a sticker, look at it, fix it and put it in your app. In Claude Code:
+
+```
+/plugin marketplace add cscoderr/skills
+/plugin install wobbo-stickers@cscoderr
+```
+
+Then ask: *"Make a cactus sticker that droops as its water runs out."*
 
 ## Custom animation
 

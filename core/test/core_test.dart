@@ -130,6 +130,26 @@ on sing happy do hop
       expect([turn.at(0), turn.at(.5), turn.at(1), turn.at(3)], [-10, closeTo(5, 1e-9), 20, 20]);
     });
 
+    test('numbers from the app move parts and call for states', () {
+      const cell =
+          '@cell\ninput charge 0 100 60\ninput heat 40 -10\npart level 150,262\n~level f 00ff00 R 80,60 140 202 12\ntie charge level tall 0 100\ntie heat level x 0 5 20\nwhen charge < 20 sad\nwhen heat >= 38 angry\n';
+      final art = Art.parse(cell).single, s = art.script;
+      expect(art.write(), cell);
+      expect(art.copy().write(), cell);
+      expect([s.input('charge')!.start, s.input('heat')!.start], [60, 40]);
+      expect([s.input('heat')!.along(15), s.input('heat')!.clamp(90), s.input('charge')!.along(-5)], [.5, 40, 0]);
+      expect([s.ties[1].at(0), s.ties[1].at(.25), s.ties[1].at(1)], [0, 2.5, 20]);
+      expect(
+        [
+          s.called({'heat': 0}),
+          s.called({}),
+          s.called({'charge': 5}),
+        ],
+        [null, 'angry', 'sad'],
+      );
+      expect([Way.tall.rest, Way.turn.rest], [100, 0]);
+    });
+
     test('says what is wrong', () {
       String wrong(String line) {
         try {
@@ -147,6 +167,13 @@ on sing happy do hop
       expect(wrong('state happy play jump'), contains('no move called "jump"'));
       expect(wrong('part arm 2,2'), contains('two parts'));
       expect(wrong('on tap'), startsWith('3 a trigger is'));
+      expect(wrong('input charge 5 5'), contains('two different ends'));
+      expect(wrong('input charge 0 9 10'), contains('between its ends'));
+      expect(wrong('input a 0 1\ninput a 0 1'), contains('two inputs'));
+      expect(wrong('tie charge arm turn 0 1'), contains('no input called "charge"'));
+      expect(wrong('input a 0 1\ntie a leg turn 0 1'), contains('no part called "leg"'));
+      expect(wrong('input a 0 1\ntie a arm bend 0 1'), startsWith('4 a tie is'));
+      expect(wrong('input a 0 1\nwhen a ~ 1 sad'), startsWith('4 a when is'));
       expect(wrong('on tap do dance'), contains('"dance" is not one of hop, spin'));
       expect(wrong('on tap a b c'), startsWith('3 a trigger is'));
       expect(wrong('state calm do spin'), contains('say when'));

@@ -36,7 +36,7 @@ Use the name under a picture: `Sticker('barista')`. Moments move by themselves, 
 
 ![Status](docs/stickers/status.png)
 
-`success`, `failed`, `warning`, `pending`, `payment_done`, `payment_failed`, `refund`, `empty_wallet`, `empty_box`, `empty_cart`, `no_results`, `offline`, `bell`, `no_mail`, `shield`, `under_repair`, `time_out`, `address`, `calendar`, `trophy`
+`success`, `failed`, `warning`, `pending`, `payment_done`, `payment_failed`, `refund`, `empty_wallet`, `empty_box`, `empty_cart`, `no_results`, `offline`, `bell`, `no_mail`, `shield`, `under_repair`, `time_out`, `address`, `calendar`, `trophy`, `battery`
 
 ## Crypto
 
