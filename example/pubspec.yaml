@@ -1,0 +1,27 @@
+name: wobbo_example
+description: "Every part of wobbo, and an Owo screen built from them."
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.4
+
+dependencies:
+  flutter:
+    sdk: flutter
+  wobbo:
+    path: ../
+  wobbo_core:
+    path: ../core
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+dependency_overrides:
+  wobbo_core:
+    path: ../core
+
+flutter:
+  uses-material-design: true

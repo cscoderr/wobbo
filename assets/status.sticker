@@ -1,0 +1,315 @@
+# What apps have to say: done, failed, empty, offline. 300 x 300 each. No faces,
+# so that they suit a bank as well as a game. Each moves once as it arrives, or
+# when it is tapped, and then rests.
+
+@success
+start arrive
+part bits 150,150
+~bits f ffc93c E 38,70 11 11 0
+~bits s 4a9bff 11 L 252,54 268,38
+~bits f ff6fae E 276,128 10 10 0
+~bits s ff8a3d 11 L 34,206 16,216
+~bits f 4a9bff E 62,264 10 10 0
+~bits s 8a5bff 11 L 244,244 258,260
+~bits f 8a5bff E 140,14 9 9 0
+f 1fb573 E 150,150 104 104 0
+clip E 150,150 104 104 0
+f 169a60 E 150,334 170 116 0
+f 4fd096 E 98,88 28 14 -40
+endclip
+s ffffff 24 L 104,154 138,188 200,118
+state arrive play burst then calm 1.2
+move burst 1.2 bits size 30 122 96 100 100
+on tap arrive do grow
+
+@failed
+start arrive
+f e8475a E 150,150 104 104 0
+clip E 150,150 104 104 0
+f c93347 E 150,334 170 116 0
+f f57f8c E 98,88 28 14 -40
+endclip
+s ffffff 24 L 116,116 184,184
+s ffffff 24 L 184,116 116,184
+state arrive then calm .3 do shake
+on tap do shake
+
+@warning
+start arrive
+f ffb91f S 128,50 150,38 172,50 222,142 268,224 262,250 240,258 150,258 60,258 38,250 32,224 78,142
+clip S 128,50 150,38 172,50 222,142 268,224 262,250 240,258 150,258 60,258 38,250 32,224 78,142
+f ee9b0c E 150,318 190 90 0
+endclip
+s 3a2a10 24 L 150,112 150,168
+f 3a2a10 E 150,208 14 14 0
+state arrive then calm .3 do hop
+on tap do shake
+
+@pending
+f d5e9ff S 88,56! 212,56! 206,108 164,150 206,192 212,244! 88,244! 94,192 136,150 94,108
+clip S 88,56! 212,56! 206,108 164,150 206,192 212,244! 88,244! 94,192 136,150 94,108
+f ffb91f P 80,98 220,98 158,152 142,152
+f ffb91f S 80,250 96,220 150,196 204,220 220,250
+f ffb91f R 146,146 8 70 0
+f ffffff66 S 106,66 120,66 122,108 140,136 128,132 108,108
+endclip
+f 34395c R 70,32 160 32 14
+f 34395c R 70,236 160 32 14
+f 4d5482 R 84,40 84 8 4
+f 4d5482 R 84,244 84 8 4
+state calm then calm 3 do spin
+on tap do spin
+
+@payment_done
+start arrive
+f eef1fb P 66,28 214,28 214,262 195.5,244 177,262 158.5,244 140,262 121.5,244 103,262 84.5,244 66,262
+f 6d5cf0 R 88,52 40 40 12
+f c3cbdf R 140,56 52 12 6
+f dbe1ef R 140,76 36 10 5
+f dbe1ef R 88,112 104 10 5
+f dbe1ef R 88,134 104 10 5
+f dbe1ef R 88,156 62 10 5
+f 34395c R 88,192 50 16 8
+f 1fb573 E 220,208 50 50 0
+clip E 220,208 50 50 0
+f 169a60 E 220,294 80 54 0
+endclip
+s ffffff 13 L 198,210 214,226 243,194
+state arrive then calm .2 do grow
+on tap do hop
+
+@payment_failed
+start arrive
+f 6d5cf0 R 24,76 226 150 24
+clip R 24,76 226 150 24
+f 5a49d8 E 137,272 200 70 0
+f 2b2550 R 24,104 226 32 0
+endclip
+f ffd166 R 46,156 40 28 8
+f b9b0ff R 46,198 84 11 5.5
+f e8475a E 234,214 50 50 0
+clip E 234,214 50 50 0
+f c93347 E 234,300 80 54 0
+endclip
+s ffffff 13 L 217,197 251,231
+s ffffff 13 L 251,197 217,231
+state arrive then calm .3 do shake
+on tap do shake
+
+@refund
+start arrive
+f e39a12 E 150,150 112 112 0
+f ffc93c E 150,150 92 92 0
+clip E 150,150 92 92 0
+f f5b423 E 150,310 150 100 0
+f ffe08a E 104,96 24 12 -40
+endclip
+s 7a4d05 19 C 112,134 160,130 194,150 192,186 156,202 122,202
+s 7a4d05 19 L 142,102 110,134 142,166
+state arrive then calm .2 do flip
+on tap do flip
+
+@empty_wallet
+start arrive
+part coin 128,120
+~coin d a3abc0 8 15 14 E 128,68 44 44 0
+f 1f4fae R 44,84 196 90 24
+f 2f6fe4 R 32,106 226 156 30
+clip R 32,106 226 156 30
+f 255fcc E 145,300 220 72 0
+endclip
+d 8fb6ff 5 10 11 L 56,130 176,130
+f 1f4fae R 186,156 92 58 29
+f ffd166 E 216,185 13 13 0
+state arrive play drift then calm 1.6
+move drift 1.6 coin y 0 -22 6 0
+on tap arrive
+
+@empty_box
+start arrive
+part puff 150,120
+f c98a47 P 62,130 150,102 122,64 32,94
+f c98a47 P 238,130 150,102 178,64 268,94
+f 7c4c20 P 62,130 150,102 238,130 150,160
+~puff d a3abc0 8 13 13 C 150,132 126,104 172,78 146,46 160,22
+f d99a55 P 62,130 150,160 150,280 62,246
+f bd7c3b P 150,160 238,130 238,246 150,280
+f edbb80 P 62,130 150,160 112,196 22,164
+f e0a35f P 238,130 150,160 188,196 278,164
+f f7dcb4 P 84,216 118,229 118,244 84,231
+state arrive play float then calm 1.8
+move float 1.8 puff y 14 -10 4 0
+on tap arrive do squash
+
+@empty_cart
+start arrive
+part cart 150,250
+~cart s 34395c 15 L 24,56 62,56 98,196 236,196
+~cart f 4a9bff S 74,84! 266,84! 262,110 246,158 238,168! 98,168! 92,150
+~cart s d5e9ff 8 L 126,86 136,166
+~cart s d5e9ff 8 L 170,86 170,166
+~cart s d5e9ff 8 L 216,86 206,166
+~cart s d5e9ff 8 L 84,124 252,124
+~cart f 34395c E 122,234 22 22 0
+~cart f c3cbdf E 122,234 9 9 0
+~cart f 34395c E 216,234 22 22 0
+~cart f c3cbdf E 216,234 9 9 0
+state arrive play roll then calm 1.2
+move roll 1.2 cart x -34 8 -3 0
+on tap arrive
+
+@no_results
+start arrive
+part glass 150,150
+~glass s 34395c 36 L 206,200 250,244
+~glass f 34395c E 130,124 98 98 0
+~glass f e3f1ff E 130,124 74 74 0
+~glass f ffffff E 94,84 20 11 -40
+~glass s 4a7bea 17 C 106,108 112,86 132,78 154,88 154,110 134,126 131,142
+~glass f 4a7bea E 131,168 11 11 0
+state arrive play look then calm 1.6
+move look 1.6 glass x 0 -16 14 0 0
+on tap arrive
+
+@offline
+start arrive
+s c3cbdf 25 C 38,124 88,84 150,70 212,84 262,124
+s a3abc0 25 C 82,170 114,146 150,138 186,146 218,170
+f 7680a0 E 150,218 24 24 0
+f e8475a E 226,222 46 46 0
+clip E 226,222 46 46 0
+f c93347 E 226,300 74 48 0
+endclip
+s ffffff 12 L 210,206 242,238
+s ffffff 12 L 242,206 210,238
+state arrive then calm .3 do shake
+on tap do shake
+
+@bell
+start arrive
+part bell 150,40
+~bell f c77f0a E 150,238 26 22 0
+~bell f e39a12 E 150,46 18 18 0
+~bell f ffc93c S 150,54 200,76 214,130 218,176 240,216! 60,216! 82,176 86,130 100,76
+~bell f ffe08a S 118,88 130,84 118,130 112,168 102,168 104,124
+~bell f e39a12 R 48,204 204 28 14
+f e8475a E 220,82 34 34 0
+s ffffff 10 L 214,73 222,67 222,97
+state arrive play ring then calm 1.3
+move ring 1.3 bell turn 0 15 -13 9 -5 0
+state calm then arrive 6
+on tap arrive
+
+@no_mail
+start arrive
+part flap 150,130
+f 3f6fd8 P 44,132 150,42 256,132 256,170 44,170
+f f4f6ff R 74,86 152 120 10
+f dbe1ef R 96,108 70 10 5
+f dbe1ef R 96,128 108 10 5
+f 5b8af5 P 44,132 150,204 44,262
+f 5b8af5 P 256,132 150,204 256,262
+f 82aaff P 44,264 138,188 150,182 162,188 256,264
+f 1fb573 E 232,232 44 44 0
+clip E 232,232 44 44 0
+f 169a60 E 232,308 72 48 0
+endclip
+s ffffff 12 L 213,234 227,248 252,219
+state arrive then calm .2 do hop
+on tap do hop
+
+@shield
+start arrive
+f 1fb573 S 150,26! 194,52 250,60! 250,148 218,228 150,276! 82,228 50,148 50,60! 106,52
+clip S 150,26! 194,52 250,60! 250,148 218,228 150,276! 82,228 50,148 50,60! 106,52
+f 169a60 R 150,0 150 300 0
+endclip
+s ffffff 24 L 106,148 138,182 198,112
+state arrive then calm .2 do grow
+on tap do grow
+
+@under_repair
+start arrive
+f d95a1c R 34,232 232 36 14
+f ff7a2e S 130,44! 150,36 170,44! 226,236! 74,236!
+clip S 130,44! 150,36 170,44! 226,236! 74,236!
+f ffffff R 0,96 300 36 0
+f ffffff R 0,170 300 36 0
+f 00000018 P 160,30 300,30 300,240 196,240
+endclip
+state arrive then calm .2 do squash
+on tap do squash
+
+@time_out
+start arrive
+part hands 150,162
+s 34395c 16 L 88,238 70,262
+s 34395c 16 L 212,238 230,262
+f 34395c R 138,30 24 40 8
+f e8475a E 82,72 32 22 -40
+f e8475a E 218,72 32 22 40
+f e8475a E 150,162 106 106 0
+f f4f6ff E 150,162 82 82 0
+f c3cbdf E 150,94 6 6 0
+f c3cbdf E 150,230 6 6 0
+f c3cbdf E 82,162 6 6 0
+f c3cbdf E 218,162 6 6 0
+~hands s 34395c 13 L 150,162 150,112
+s 34395c 13 L 150,162 184,182
+f 34395c E 150,162 12 12 0
+state arrive play run then calm 1.2
+move run 1.2 hands turn 0 180 360
+on tap arrive do shake
+
+@address
+start arrive
+part pin 150,240
+f 9adbb2 P 22,204 107,176 107,258 22,286
+f 7ccb9a P 107,176 193,204 193,286 107,258
+f 9adbb2 P 193,204 278,176 278,258 193,286
+s ffffff 8 C 36,254 90,226 130,244 176,226 264,224
+~pin f e8475a S 150,240! 96,164 76,108 98,52 150,30 202,52 224,108 204,164
+~pin f c93347 S 150,240! 204,164 224,108 202,52 188,42 198,108 178,170
+~pin f ffffff E 148,106 31 31 0
+state arrive play land then calm .9
+move land .9 pin y -46 6 -8 0
+on tap arrive
+
+@calendar
+start arrive
+f f4f6ff R 40,54 220 206 30
+clip R 40,54 220 206 30
+f e8475a R 40,54 220 66 0
+f dbe1ef R 40,246 220 20 0
+endclip
+s 34395c 15 L 98,36 98,76
+s 34395c 15 L 202,36 202,76
+f d0d7e6 E 84,152 12 12 0
+f d0d7e6 E 128,152 12 12 0
+f d0d7e6 E 172,152 12 12 0
+f d0d7e6 E 216,152 12 12 0
+f d0d7e6 E 84,190 12 12 0
+f 6d5cf0 E 172,190 21 21 0
+f d0d7e6 E 128,190 12 12 0
+f d0d7e6 E 216,190 12 12 0
+f d0d7e6 E 84,226 12 12 0
+f d0d7e6 E 128,226 12 12 0
+s ffffff 6 L 163,191 170,198 182,184
+state arrive then calm .2 do hop
+on tap do flip
+
+@trophy
+start arrive
+s e39a12 17 C 92,72 42,70 46,130 104,148
+s e39a12 17 C 208,72 258,70 254,130 196,148
+f e39a12 R 134,176 32 50 6
+f ffc93c S 82,44! 218,44! 214,128 186,178 150,190 114,178 86,128
+clip S 82,44! 218,44! 214,128 186,178 150,190 114,178 86,128
+f f5b423 P 184,30 240,30 240,200 140,200
+endclip
+f fff6d6 P 150,70 159.4,95 186,96.3 165.2,113 172.3,138.7 150,124 127.7,138.7 134.8,113 114,96.3 140.6,95
+f e39a12 R 104,214 92 24 10
+f 34395c R 82,234 136 34 12
+f ffc93c R 122,246 56 10 5
+state arrive then calm .2 do hop
+on tap do spin

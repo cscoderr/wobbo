@@ -1,0 +1,204 @@
+# What an app for learning says, 300 x 300 each. No faces: each moves once as it
+# arrives, or when it is tapped.
+
+@streak
+start arrive
+part fire 150,270
+~fire f ff7a2e S 158,20! 196,72 246,118 256,190 218,254 150,276 82,254 44,190 60,124 88,92! 104,124 126,112 130,66
+~fire f ffb91f S 154,118! 180,160 206,186 200,234 150,262 100,234 94,190 114,166! 126,180 142,160
+~fire f fff0b8 S 152,186! 172,212 170,238 150,250 130,238 130,212
+state arrive play burn then calm 1.2
+move burn 1.2 fire size 70 108 95 103 100
+on tap arrive do hop
+
+@streak_lost
+start arrive
+f a9b5cf S 158,20! 196,72 246,118 256,190 218,254 150,276 82,254 44,190 60,124 88,92! 104,124 126,112 130,66
+f c9d2e4 S 154,118! 180,160 206,186 200,234 150,262 100,234 94,190 114,166! 126,180 142,160
+f e6ebf5 S 152,186! 172,212 170,238 150,250 130,238 130,212
+state arrive then calm .2 do squash
+on tap do shake
+
+@points
+start arrive
+f 6d3ff0 P 150,18 188,48 236,44 246,92 284,122 264,166 272,214 226,228 200,270 156,250 112,270 82,232 32,222 38,172 14,130 50,96 58,48 108,50
+f 8a5bff E 150,146 92 92 0
+s ffffff 20 L 98,112 142,182
+s ffffff 20 L 142,112 98,182
+s ffffff 20 L 172,184 172,112
+s ffffff 20 C 172,112 196,112 212,122 210,140 196,150 172,150
+state arrive then calm .2 do grow
+on tap do spin
+
+@right_answer
+start arrive
+f 169a60 P 72,196 146,196 82,272
+f 1fb573 R 26,36 248 176 46
+f 4fd096 R 54,56 74 14 7
+s ffffff 24 L 104,126 138,160 198,92
+state arrive then calm .2 do hop
+on tap do hop
+
+@wrong_answer
+start arrive
+f c93347 P 72,196 146,196 82,272
+f e8475a R 26,36 248 176 46
+f f57f8c R 54,56 74 14 7
+s ffffff 24 L 118,94 182,158
+s ffffff 24 L 182,94 118,158
+state arrive then calm .2 do shake
+on tap do shake
+
+@lesson
+start arrive
+f 1f4fae R 22,66 256 190 18
+f f4f6ff S 150,82! 116,58 66,54 36,62! 36,234! 72,226 118,230 150,248!
+f e1e7f5 S 150,82! 184,58 234,54 264,62! 264,234! 228,226 182,230 150,248!
+s b8c2d9 9 C 60,96 88,94 122,102
+s b8c2d9 9 C 60,130 88,128 122,136
+s b8c2d9 9 C 60,164 88,162 122,170
+s b8c2d9 9 C 180,102 208,96 238,96
+s b8c2d9 9 C 180,136 194,132 206,130
+f 1fb573 E 226,210 50 50 0
+s ffffff 13 L 204,212 220,228 249,196
+state arrive then calm .2 do grow
+on tap do hop
+
+@flashcards
+start arrive
+part top 140,270
+f ff8a3d P 108,52 262,34 278,232 124,250
+f 4a9bff P 84,54 242,54 242,254 84,254
+~top f f4f6ff P 40,66 194,52 212,248 58,262
+~top s 6d5cf0 15 L 88,204 120,104 164,198
+~top s 6d5cf0 15 L 98,172 152,168
+state arrive play deal then calm 1
+move deal 1 top turn 14 -6 2 0
+on tap arrive
+
+@quiz
+start arrive
+f f4f6ff R 40,24 220 252 28
+clip R 40,24 220 252 28
+f ffb91f R 40,24 220 116 0
+endclip
+s ffffff 16 C 126,68 134,50 158,46 172,60 168,78 150,86 149,96
+f ffffff E 149,119 10 10 0
+f dbe1ef R 62,158 176 28 14
+f 1fb573 R 62,194 176 28 14
+f dbe1ef R 62,230 176 28 14
+s ffffff 7 L 80,208 87,215 99,202
+state arrive then calm .2 do shake
+on tap do flip
+
+@speaking
+start arrive
+part waves 150,120
+~waves s ffb3c1 13 C 58,74 42,108 58,142
+~waves s ffb3c1 13 C 242,74 258,108 242,142
+s 34395c 14 C 82,130 92,180 150,204 208,180 218,130
+s 34395c 14 L 150,204 150,250
+s 34395c 18 L 106,256 194,256
+f e8475a R 106,28 88 144 44
+f c93347 R 106,112 88 14 0
+f c93347 R 106,84 88 10 0
+f ff94a2 R 122,46 14 34 7
+state arrive play talk then calm 1.6
+move talk 1.6 waves size 88 108 92 106 100
+on tap arrive
+
+@listening
+start arrive
+s 34395c 26 C 58,184 52,112 92,56 150,40 208,56 248,112 242,184
+f 4a35c4 R 28,150 58 110 26
+f 6d5cf0 R 56,142 44 126 20
+f 4a35c4 R 214,150 58 110 26
+f 6d5cf0 R 200,142 44 126 20
+f 2fd08a E 138,206 17 13 -15
+s 2fd08a 9 L 153,202 153,148 176,142
+state arrive then calm .2 do shake
+on tap do hop
+
+@translate
+start arrive
+part two 200,200
+f 2f6fe4 P 56,150 116,150 56,204
+f 4a9bff R 22,30 162 134 32
+s ffffff 14 L 74,132 102,60 130,132
+s ffffff 14 L 84,110 120,110
+~two f d96f0e P 184,240 244,240 246,286
+~two f ff9f2e R 116,122 162 134 32
+~two s ffffff 11 L 197,140 197,156
+~two s ffffff 11 L 152,166 242,166
+~two s ffffff 11 C 220,168 206,206 158,236
+~two s ffffff 11 C 174,168 188,206 236,236
+state arrive play answer then calm 1
+move answer 1 two size 0 0 112 96 100
+on tap arrive
+
+@daily_goal
+start arrive
+part arrow 142,158
+f e8475a E 138,162 114 114 0
+f ffffff E 138,162 88 88 0
+f e8475a E 138,162 62 62 0
+f ffffff E 138,162 36 36 0
+f e8475a E 138,162 14 14 0
+~arrow s 34395c 13 L 140,160 236,64
+~arrow f ffb91f P 224,76 224,40 256,12 260,42 290,46 260,76
+state arrive play hit then calm .8
+move hit .8 arrow x 60 -3 0 0
+move hit .8 arrow y -60 3 0 0
+on tap arrive
+
+@practice
+start arrive
+f a9b5cf R 60,136 180 28 8
+f 4a35c4 R 58,72 46 156 18
+f 6d5cf0 R 28,94 40 112 16
+f 4a35c4 R 196,72 46 156 18
+f 6d5cf0 R 232,94 40 112 16
+f 8f82ff R 70,88 11 50 5
+f 8f82ff R 208,88 11 50 5
+state arrive then calm .2 do hop
+on tap do hop
+
+@pencil
+start arrive
+f ffc93c P 196,52 248,104 116,236 64,184
+f e39a12 P 222,78 248,104 116,236 90,210
+f d5dbe8 P 196,52 212,36 264,88 248,104
+f ff8fa3 S 212,36! 230,20 262,24 278,44 280,70 264,88!
+f ffe3bd P 64,184 116,236 36,264
+f 34395c P 50,226 74,250 36,264
+state arrive then calm .2 do shake
+on tap do shake
+
+@graduate
+start arrive
+part tassel 238,124
+f 262c4d S 82,146! 218,146! 218,206 188,228 150,234 112,228 82,206
+f 3b4270 P 150,54 286,118 150,182 14,118
+f 4d5690 P 150,54 286,118 150,132 14,118
+~tassel s ffc93c 9 L 150,118 238,132 238,200
+~tassel f ffc93c R 226,192 24 46 7
+~tassel f e39a12 R 226,192 24 12 5
+state arrive play sway then calm 1.3
+move sway 1.3 tassel turn 9 -7 4 0
+on tap arrive do hop
+
+@certificate
+start arrive
+f e6d6ae R 22,46 256 184 14
+f fff8e3 R 34,58 232 160 8
+f 6d5cf0 R 88,82 124 16 8
+f dccfa9 R 66,116 168 10 5
+f dccfa9 R 66,138 140 10 5
+f dccfa9 R 66,176 74 8 4
+f e8475a P 192,204 220,204 212,276 200,262 186,272
+f e8475a P 216,204 244,204 250,272 234,262 222,276
+f e39a12 E 218,190 38 38 0
+f ffc93c E 218,190 27 27 0
+s ffffff 8 L 206,190 215,199 231,181
+state arrive then calm .2 do grow
+on tap do flip

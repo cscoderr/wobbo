@@ -1,0 +1,33 @@
+name: wobbo
+description: Illustrated characters that blink, look and cheer, plus springy ready-made parts, all drawn from small text files.
+version: 0.1.0
+repository: https://github.com/cscoderr/wobbo
+issue_tracker: https://github.com/cscoderr/wobbo/issues
+
+environment:
+  sdk: ^3.9.0
+  flutter: ">=3.32.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  wobbo_core: ^0.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/people.sticker
+    - assets/moments.sticker
+    - assets/buddies.sticker
+    - assets/characters.sticker
+    - assets/things.sticker
+    - assets/status.sticker
+    - assets/crypto.sticker
+    - assets/games.sticker
+    - assets/learning.sticker
+    - assets/anime.sticker
+    - assets/fruit.sticker

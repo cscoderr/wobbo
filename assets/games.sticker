@@ -1,0 +1,241 @@
+# What a game hands out, takes away and counts, 300 x 300 each. No faces: each
+# moves once as it arrives, or when it is tapped. The trophy is in status.sticker.
+
+@chest
+start arrive
+part lid 150,150
+part loot 150,150
+f 5b3114 R 46,120 208 60 10
+~loot f ffc93c E 104,136 27 27 0
+~loot f e39a12 E 104,136 14 14 0
+~loot f ffc93c E 198,138 27 27 0
+~loot f e39a12 E 198,138 14 14 0
+~loot f 35c9e8 P 150,150 116,112 130,92 170,92 184,112
+~loot f a5edfa P 150,150 136,112 164,112
+~lid f a65a24 S 40,120! 46,66 92,40 150,34 208,40 254,66 260,120!
+~lid f c4732f S 58,106! 64,72 100,54 150,50 200,54 236,72 242,106!
+~lid f ffc93c R 134,34 32 86 5
+f a65a24 R 40,152 220 108 16
+f c4732f R 54,166 192 40 8
+f ffc93c R 134,152 32 108 5
+f ffc93c R 40,152 220 16 6
+f e39a12 R 124,176 52 48 12
+f 5b3114 E 150,194 8 8 0
+f 5b3114 R 146,194 8 18 3
+state arrive play open then calm 1.1
+move open 1.1 lid y 34 -10 4 0
+move open 1.1 loot y 44 -12 0
+on tap arrive
+
+@gem
+start arrive
+f 35c9e8 P 88,48 212,48 270,122 150,268 30,122
+f 8be6f7 P 88,48 150,48 104,122 30,122
+f d3f8ff P 150,48 212,48 196,122 104,122
+f 5fd9f0 P 212,48 270,122 196,122
+f 5fd9f0 P 30,122 104,122 150,268
+f 1fb1d4 P 196,122 270,122 150,268
+state arrive then calm .2 do flip
+on tap do spin
+
+@life
+start arrive
+f f0405e S 150,96! 176,56 222,46 262,76 268,126 236,186 150,264! 64,186 32,126 38,76 78,46 124,56
+clip S 150,96! 176,56 222,46 262,76 268,126 236,186 150,264! 64,186 32,126 38,76 78,46 124,56
+f d42a4a S 280,90 290,280 60,290 120,232 210,196 252,130
+f ff9aab E 82,92 26 15 -40
+endclip
+state arrive then calm .2 do grow
+state calm then calm 2.4 do grow
+on tap do hop
+
+@lost_life
+start arrive
+part left 120,250
+part right 180,250
+~left f 8d95ad S 138,82! 122,56 78,46 38,76 32,126 64,186 142,258! 126,216 156,178 122,138
+~left f b4bbcd E 80,94 25 14 -40
+~right f 757e99 S 166,80! 182,54 222,46 262,76 268,126 236,186 160,256! 146,218 176,178 142,138
+state arrive play crack then calm .9
+move crack .9 left turn 6 -7 2 0
+move crack .9 right turn -6 7 -2 0
+on tap arrive do shake
+
+@energy
+start arrive
+f 2f6fe4 E 150,150 116 116 0
+f 4a9bff E 150,150 96 96 0
+clip E 150,150 96 96 0
+f 3f8bf0 E 150,308 160 104 0
+f a5cfff E 100,96 24 12 -40
+endclip
+f ffd23c P 172,62 92,164 142,164 124,240 210,130 158,130
+state arrive then calm .2 do shake
+on tap do grow
+
+@gamepad
+start arrive
+part stick 150,150
+f 4a35c4 S 84,86 216,86 252,112 282,204 264,242 228,234 196,196 104,196 72,234 36,242 18,204 48,112
+f 6d5cf0 S 84,76 216,76 252,102 280,190 262,226 230,218 196,182 104,182 70,218 38,226 20,190 48,102
+f 2b2550 R 66,118 58 20 6
+f 2b2550 R 85,99 20 58 6
+f ffd23c E 208,104 12 12 0
+f 2fd08a E 208,152 12 12 0
+f ff6fae E 184,128 12 12 0
+f 4a9bff E 232,128 12 12 0
+f 2b2550 R 137,104 26 10 5
+state arrive then calm .2 do shake
+on tap do shake
+
+@level_up
+start arrive
+part up 150,150
+f 169a60 S 150,20! 254,58! 250,170 212,236 150,280! 88,236 50,170 46,58!
+f 1fb573 S 150,42! 234,74! 230,164 198,220 150,256! 102,220 70,164 66,74!
+~up f ffffff P 150,74 208,132 174,132 174,164 126,164 126,132 92,132
+~up f ffffff R 126,178 48 22 5
+state arrive play rise then calm 1
+move rise 1 up y 40 -10 4 0
+on tap arrive do hop
+
+@game_over
+start arrive
+f 5d6787 R 106,196 88 40 4
+f 34395c R 66,228 168 34 14
+f 34395c R 26,34 248 178 28
+f 1a1f3a R 44,52 212 142 14
+f ff5a6b R 72,86 24 24 3
+f ff5a6b R 120,86 24 24 3
+f ff5a6b R 96,110 24 24 3
+f ff5a6b R 72,134 24 24 3
+f ff5a6b R 120,134 24 24 3
+f ff5a6b R 164,86 24 24 3
+f ff5a6b R 212,86 24 24 3
+f ff5a6b R 188,110 24 24 3
+f ff5a6b R 164,134 24 24 3
+f ff5a6b R 212,134 24 24 3
+state arrive then calm .2 do shake
+on tap do shake
+
+@crown
+start arrive
+f e39a12 P 40,96 98,156 150,62 202,156 260,96 240,240 60,240
+f ffc93c P 40,84 98,144 150,50 202,144 260,84 240,216 60,216
+f e39a12 E 40,82 17 17 0
+f e39a12 E 150,48 19 19 0
+f e39a12 E 260,82 17 17 0
+f e39a12 R 60,204 180 40 10
+f f0405e E 150,224 14 14 0
+f 35c9e8 E 100,224 11 11 0
+f 35c9e8 E 200,224 11 11 0
+f ffe89a P 82,146 98,162 88,190 80,190
+state arrive then calm .2 do hop
+on tap do spin
+
+@sword
+start arrive
+f dbe3f2 P 252,30 270,48 262,84 134,212 88,166 216,38
+f a9b5cf P 270,48 262,84 134,212 111,189
+s e39a12 28 L 76,150 150,224
+s ffc93c 16 L 76,148 150,222
+s 7c4420 26 L 98,202 62,238
+f ffc93c E 52,248 24 24 0
+f f0405e E 52,248 11 11 0
+state arrive then calm .2 do shake
+on tap do spin
+
+@potion
+start arrive
+part b1 118,190
+part b2 170,206
+f 9c5a2c R 118,26 64 42 10
+f d5e6ff R 106,60 88 22 9
+f d5e6ff S 124,76! 176,76! 180,116 232,158 246,212 212,262 150,274 88,262 54,212 68,158 120,116
+clip S 128,82! 172,82! 172,122 220,164 232,212 202,250 150,260 98,250 68,212 80,164 128,122
+f a5c6f5 R 40,60 220 110 0
+f ff5fa8 R 40,164 220 120 0
+f ff94c6 E 150,166 96 13 0
+endclip
+~b1 f ffc6e0 E 118,206 13 13 0
+~b2 f ffc6e0 E 172,222 9 9 0
+f ffffff E 92,178 9 22 28
+state arrive play fizz then calm 1.6
+move fizz 1.6 b1 y 24 -16 0
+move fizz 1.6 b2 y 14 -30 0
+on tap arrive do shake
+
+@dice
+start arrive
+f ffffff P 150,28 256,86 150,146 44,86
+f e8475a P 150,28 256,86 150,146 44,86
+f c93347 P 44,86 150,146 150,272 44,212
+f a82238 P 256,86 150,146 150,272 256,212
+f ffffff E 150,86 20 12 0
+f ffffff E 72,130 11 14 -20
+f ffffff E 97,177 11 14 -20
+f ffffff E 122,224 11 14 -20
+f ffffff E 178,166 11 14 20
+f ffffff E 178,226 11 14 20
+f ffffff E 228,138 11 14 20
+f ffffff E 228,198 11 14 20
+state arrive then calm .2 do spin
+on tap do spin
+
+@bomb
+start arrive
+part spark 236,52
+s c98a47 13 C 176,92 186,58 212,48 234,60
+f 5d6787 R 138,74 58 42 10
+f 34395c E 138,182 96 96 0
+clip E 138,182 96 96 0
+f 262c4d E 160,300 130 90 0
+f 7680a0 E 98,136 24 13 -40
+endclip
+~spark f ff8a3d P 238,14 248,40 274,34 258,56 276,78 250,74 238,98 228,74 202,78 218,56 204,34 228,40
+~spark f ffd23c E 239,56 15 15 0
+state arrive play fizz then calm 1.4
+move fizz 1.4 spark size 40 125 85 118 100
+on tap arrive do shake
+
+@medal
+start arrive
+f 2f6fe4 P 70,24 126,24 172,128 128,152
+f 4a9bff P 230,24 174,24 128,128 172,152
+f e39a12 E 150,196 84 84 0
+f ffc93c E 150,196 66 66 0
+f e39a12 P 150,152 162.9,178.2 191.8,182.4 170.9,202.8 175.9,231.6 150,218 124.1,231.6 129.1,202.8 108.2,182.4 137.1,178.2
+state arrive then calm .2 do hop
+on tap do flip
+
+@puzzle
+start arrive
+part piece 200,96
+f 4a9bff R 44,60 100 100 10
+f 2fd08a R 44,166 100 100 10
+f ffb91f R 150,166 100 100 10
+f 4a9bff E 94,168 20 20 0
+f 2fd08a E 148,216 20 20 0
+~piece f ff6fae R 150,60 100 100 10
+~piece f ff6fae E 200,164 20 20 0
+state arrive play fit then calm 1
+move fit 1 piece x 34 -4 0
+move fit 1 piece y -22 3 0
+on tap arrive
+
+@ranking
+start arrive
+part one 150,270
+f a9b5cf R 26,166 84 98 12
+f dbe3f2 R 26,166 84 20 10
+f d58a4a R 190,190 84 74 12
+f f0b27c R 190,190 84 20 10
+~one f e39a12 R 104,120 92 144 12
+~one f ffc93c R 104,120 92 20 10
+~one s ffffff 14 L 138,176 152,164 152,224
+~one f ffc93c P 150,24 163,52 194,56 171,77 177,108 150,93 123,108 129,77 106,56 137,52
+s ffffff 10 C 56,212 68,202 80,212 58,236 82,236
+s ffffff 10 C 222,218 236,214 240,224 230,230 242,238 234,248 220,244
+state arrive play climb then calm 1
+move climb 1 one size 60 106 98 100
+on tap arrive
