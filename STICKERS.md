@@ -30,7 +30,7 @@ Use the name under a picture: `Sticker('barista')`. Moments move by themselves, 
 
 ![Things](docs/stickers/things.png)
 
-`dollar`, `snare`, `pizza`, `euro`, `djembe`, `balloons`, `yen`, `burger`, `taiko`, `pound`, `phone`, `drum_kit`, `rupee`, `dumplings`, `tabla`, `dollar_note`, `plane`, `real`, `curry`, `steelpan`, `naira`, `doughnut`, `bongos`, `won`, `cake`, `talking_drum`, `euro_note`, `jollof`, `cedi`, `coffee`, `peso`, `pretzel`, `yen_note`, `star`, `lira`, `suya`, `pound_note`, `rand`, `corn`, `baht`, `rupee_note`, `bitcoin`, `puff`, `real_note`, `paw`, `naira_note`, `zobo`, `note`, `dodo`, `coin`
+`dollar`, `snare`, `pizza`, `euro`, `djembe`, `balloons`, `yen`, `burger`, `taiko`, `pound`, `phone`, `drum_kit`, `rupee`, `dumplings`, `tabla`, `dollar_note`, `plane`, `real`, `curry`, `steelpan`, `naira`, `doughnut`, `bongos`, `won`, `cake`, `talking_drum`, `euro_note`, `jollof`, `cedi`, `coffee`, `peso`, `pretzel`, `yen_note`, `star`, `lira`, `suya`, `pound_note`, `rand`, `corn`, `baht`, `rupee_note`, `bitcoin`, `puff`, `real_note`, `paw`, `naira_note`, `zobo`, `note`, `dodo`, `coin`, `rocket`
 
 ## Status
 
@@ -67,3 +67,9 @@ Use the name under a picture: `Sticker('barista')`. Moments move by themselves, 
 ![Fruit](docs/stickers/fruit.png)
 
 `apple`, `banana`, `orange`, `strawberry`, `watermelon`, `pineapple`, `lemon`, `cherries`, `grapes`, `peach`, `pear`, `kiwi`, `coconut`
+
+## Christmas
+
+![Christmas](docs/stickers/festive.png)
+
+`santa`, `reindeer`, `snowman`, `christmas_tree`, `gift`, `gingerbread`, `bauble`

@@ -34,6 +34,10 @@ class Drawing {
   late final List<_Op> _ops = [for (final s in _shapes) _Op(s)];
 
   /// Everything it covers, hats and earrings included, without a border.
+  /// How far down its square box it ends: 1 is the lower edge. To stand a
+  /// [Sticker] on something, put this part of its size there.
+  late final double feet = (.5 + (bounds.bottom - height / 2) * m.min(1 / width, 1 / height)).clamp(.4, 1.0);
+
   late final Rect bounds = () {
     Rect? r;
     for (final o in _ops) {
@@ -398,7 +402,7 @@ abstract final class Stickers {
   }
 
   /// The files that come with the package.
-  static const files = ['people', 'moments', 'buddies', 'characters', 'things', 'status', 'crypto', 'games', 'learning', 'anime', 'fruit'];
+  static const files = ['people', 'moments', 'buddies', 'characters', 'things', 'status', 'crypto', 'games', 'learning', 'anime', 'fruit', 'festive'];
 
   static final _start = RegExp(r'^@(\S+)', multiLine: true);
 

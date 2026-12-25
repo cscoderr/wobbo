@@ -702,6 +702,31 @@ void main() {
       expect(seen, [0, 1, 2]);
     });
   });
+
+  testWidgets('Bouncy says what it is, whether it is chosen, and when it is off', (t) async {
+    final sem = t.ensureSemantics();
+    var taps = 0;
+    Widget row(VoidCallback? onTap) => MaterialApp(
+      home: Center(
+        child: Bouncy(semanticLabel: 'Blue', selected: true, onTap: onTap, child: const Text('inside')),
+      ),
+    );
+    await t.pumpWidget(row(() => taps++));
+    expect(find.bySemanticsLabel('inside'), findsNothing);
+    t.semantics.tap(find.semantics.byLabel('Blue'));
+    await t.tap(find.bySemanticsLabel('Blue'));
+    expect(taps, 2);
+    expect(
+      t.getSemantics(find.bySemanticsLabel('Blue')),
+      isSemantics(label: 'Blue', isButton: true, hasEnabledState: true, isEnabled: true, hasSelectedState: true, isSelected: true),
+    );
+    await t.pumpWidget(row(null));
+    await t.tap(find.bySemanticsLabel('Blue'), warnIfMissed: false);
+    expect(taps, 2);
+    expect(t.getSemantics(find.bySemanticsLabel('Blue')), isSemantics(label: 'Blue', isButton: true, hasEnabledState: true, isEnabled: false));
+    await t.pump(const Duration(seconds: 1));
+    sem.dispose();
+  });
 }
 
 class _Count extends CustomPainter {

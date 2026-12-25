@@ -15,9 +15,11 @@ Read the matching file before you change a feature.
 | `.sticker` files, adding art, `wobbo_core` | [docs/features/sticker-format.md](docs/features/sticker-format.md) |
 | `Clock`, `ClockMixin`, `Spring` | [docs/features/motion.md](docs/features/motion.md) |
 | `showTour` | [docs/features/tour.md](docs/features/tour.md) |
+| 3D buttons: `StickerButton`, `ReachButton`, `HoldButton`, `SlideButton`, `WorkButton`, `StickerSwitch`, `StickerCoin` | [docs/features/buttons.md](docs/features/buttons.md) |
 | `showStickerDialog`, `StickerEmpty` | [docs/features/dialog-and-empty.md](docs/features/dialog-and-empty.md) |
 | `showRecap`, `Recap` | [docs/features/recap.md](docs/features/recap.md) |
 | `Letters`, `TypingDots`, `Enter`, `Reveal`, `Bouncy` | [docs/features/text-and-entrances.md](docs/features/text-and-entrances.md) |
+| `YearGraph`, `DayGraph` | [docs/features/graphs.md](docs/features/graphs.md) |
 | `RollingMoney`, `CoinJar` | [docs/features/money.md](docs/features/money.md) |
 | `PeekingPassword` | [docs/features/password.md](docs/features/password.md) |
 | `showLiquidBanner`, `showBouncySheet`, `FlipCard` | [docs/features/banner-sheet-card.md](docs/features/banner-sheet-card.md) |
@@ -45,6 +47,12 @@ flutter test tool/catalogue.dart    # after adding or changing stickers
 
 ## Rules
 
+- **Performance first.** People put this in their own apps, so a part that makes them slow is useless. For every new part and every change to how one draws:
+  1. A frame gets at most 1 ms of Dart and 2 ms of drawing in profile mode on the Mac. A phone is several times slower.
+  2. In `paint` and in builders that follow the clock, only do what changes. Dates, text layout, paths, gradients and pictures are made once and kept.
+  3. No `saveLayer`, blur or clip per item. Something drawn more than a few times a frame becomes an image first.
+  4. Add it to `test/performance_test.dart` and `example/lib/speed.dart`, run both, and put the numbers in [docs/performance.md](docs/performance.md).
+- **We do the hard part.** Somebody who has never seen a `CustomPainter` gets a good result from one line. So: only `required` what nobody can guess, take data the way apps have it (dates, not gap-free lists), load what is needed without being asked, work in a list, a column and a small box, and look finished with no other setting.
 - **One reader.** `core/` is the only parser and writer of the format. Never write a second one.
 - **`core/` and `cli/` stay plain Dart.** No Flutter import: servers and tools use them.
 - **One clock.** Everything that moves uses `Clock` and `Spring`. No `AnimationController`, `Timer` or `Future.delayed` for movement: they cannot be stepped by tests.

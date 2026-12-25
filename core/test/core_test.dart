@@ -8,7 +8,7 @@ Shape shape(String line) => Art.parse('@a\n$line').single.shapes.single;
 
 void main() {
   final files = [
-    for (final f in ['characters', 'things', 'people', 'moments', 'buddies', 'status', 'crypto', 'games', 'learning', 'anime', 'fruit'])
+    for (final f in ['characters', 'things', 'people', 'moments', 'buddies', 'status', 'crypto', 'games', 'learning', 'anime', 'fruit', 'festive'])
       File('../assets/$f.sticker').readAsStringSync(),
   ];
 

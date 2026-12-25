@@ -83,6 +83,7 @@ class _GalleryPageState extends State<GalleryPage> {
               const SizedBox(height: 16),
               _Part('Tour', [const Text('A sticker that walks people through your app.'), const SizedBox(height: 12), _Button('Show me round', tour)]),
               _Part('Dialog', [const Text('For the things people should not miss.'), const SizedBox(height: 12), _Button('Tell me something', ask)]),
+              const _Part('3D buttons', [Buttons()]),
               const _Part('Letters', [Hello()]),
               const _Part('Letters.words and Reveal', [Curtain()]),
               const _Part('Following a number', [Charge()]),
@@ -125,6 +126,14 @@ class _GalleryPageState extends State<GalleryPage> {
                   key: year,
                   builder: (button) => _Button('Your year', () => showRecap(button, pages: _year)),
                 ),
+              ]),
+              _Part('YearGraph and DayGraph', [
+                SizedBox(
+                  height: 560,
+                  child: YearGraph(values: _days, sticker: 'fox'),
+                ),
+                const SizedBox(height: 28),
+                DayGraph(values: _days, color: const Color(0xFF12A366), onDay: (_, _) {}),
               ]),
               _Part('RollingMoney', [
                 RollingMoney(
@@ -183,6 +192,8 @@ class _GalleryPageState extends State<GalleryPage> {
     );
   }
 }
+
+final _days = [for (var i = 0; i < 340; i++) (i * i + i ~/ 9) % 7 < 2 ? 0 : (i * 7) % 4 + 1];
 
 const _year = [
   RecapPage(Color(0xFFFF7A3D), title: 'You walked', number: 1284, suffix: ' km', sticker: 'finn', rain: 'sun', caption: 'That is London to Rome, nearly'),
@@ -289,6 +300,62 @@ class _Hello extends StatelessWidget {
         _Button('Close', () => Navigator.of(context).pop()),
       ],
     ),
+  );
+}
+
+class Buttons extends StatefulWidget {
+  const Buttons({super.key});
+  @override
+  State<Buttons> createState() => _ButtonsState();
+}
+
+class _ButtonsState extends State<Buttons> {
+  bool _on = true, _fine = false;
+  String _said = 'Tap them, hold them, slide them.';
+  void _say(String s) => setState(() => _said = s);
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(_said),
+      const SizedBox(height: 44),
+      StickerButton('Get started', sticker: 'whale', onTap: () => _say('Off we go')),
+      const SizedBox(height: 56),
+      ReachButton('Hold to pay', sticker: 'ape', color: const Color(0xFFFFC91F), onDone: () => _say('Paid')),
+      const SizedBox(height: 56),
+      StickerButton('Send it', sticker: 'rocket', crossing: Crossing.shoot, color: const Color(0xFF4B3FD6), onTap: () => _say('Sent')),
+      const SizedBox(height: 28),
+      StickerButton('Hang on', sticker: 'panda', perch: Perch.bottom, color: const Color(0xFF19B37A), onTap: () => _say('Hanging')),
+      const SizedBox(height: 130),
+      HoldButton('Launch', note: 'Hold', sticker: 'moon_rocket', color: const Color(0xFF7A5BF0), onRelease: (c) => _say('Launched at ${(c * 100).round()}%')),
+      const SizedBox(height: 48),
+      SlideButton('Slide to send', sticker: 'shiba', color: const Color(0xFFFF9838), onDone: () => _say('Slid all the way')),
+      const SizedBox(height: 48),
+      WorkButton(
+        'Confirm',
+        done: 'Done',
+        failed: 'Try again',
+        sticker: 'robot',
+        color: const Color(0xFF231B4D),
+        onTap: () async {
+          await Future<void>.delayed(const Duration(seconds: 2));
+          return _fine = !_fine;
+        },
+      ),
+      const SizedBox(height: 48),
+      Row(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          StickerSwitch(label: 'Alerts', sticker: 'bear', value: _on, onChanged: (v) => setState(() => _on = v)),
+          const StickerCoin(
+            label: 'Toss',
+            sticker: 'cat',
+            back: Text('1', style: TextStyle(fontSize: 54, fontWeight: FontWeight.w800)),
+          ),
+        ],
+      ),
+    ],
   );
 }
 

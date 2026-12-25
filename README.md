@@ -8,10 +8,11 @@ Draw your own stickers in the browser with [Wobbo Studio](https://wobbostudio.se
 
 ## Features
 
-- 231 built-in stickers: people, animals, food, objects, status, crypto, games and learning
+- 239 built-in stickers: people, animals, food, objects, status, crypto, games, learning and Christmas
 - Moods, custom states and triggers, controlled from code or from the sticker file
 - Stickers that follow your app's numbers, such as a charge or a rating
 - Ready-made components: tours, dialogs, recaps, banners, sheets, a password field, animated amounts
+- 3D buttons with a sticker on them, to tap, hold, slide or toss
 - Custom stickers in a small [text format](FORMAT.md)
 - An interruptible spring engine for your own animations
 - Support for Reduce Motion, screen readers and localized labels
@@ -104,8 +105,14 @@ MaterialApp(
 | `showTour` | Guided tour that highlights widgets by `GlobalKey` |
 | `showStickerDialog` | Dialog with a sticker and typed choices |
 | `showRecap`, `Recap` | Full-screen story pages with numbers, bars and stickers |
+| `YearGraph` | A year of days in twelve months, which uncover a sticker |
+| `DayGraph` | Activity graph with a tile for each day |
 | `showLiquidBanner` | In-app notification that expands from the Dynamic Island, or from the top edge |
 | `showBouncySheet` | Draggable bottom sheet |
+| `StickerButton` | 3D button with a sticker that stands on it, holds an edge or crosses it |
+| `ReachButton`, `HoldButton`, `SlideButton` | 3D buttons to hold or slide, for things that should not happen by accident |
+| `WorkButton` | 3D button that shows progress, success and failure |
+| `StickerSwitch`, `StickerCoin` | Switch and two-sided coin with a sticker |
 | `StickerEmpty` | Empty state with a title, text and an action |
 | `PeekingPassword` | Password field with an animated padlock, built on `TextField` |
 | `RollingMoney` | Amount with rolling digits |
@@ -134,6 +141,25 @@ final finished = await showTour(
 ```
 
 Returns `true` when completed and `false` when skipped. Targets must be built: use a `SingleChildScrollView` rather than a `ListView` for targets that are off screen.
+
+### 3D buttons
+
+![3D buttons](https://raw.githubusercontent.com/cscoderr/wobbo/main/docs/images/buttons.png)
+
+```dart
+StickerButton('Get started', sticker: 'whale', onTap: start)
+StickerButton('Hang on', sticker: 'panda', perch: Perch.bottom, onTap: wait)       // or top, left, right
+StickerButton('Send it', sticker: 'rocket', crossing: Crossing.shoot, onTap: send) // or hop
+
+ReachButton('Hold to pay', sticker: 'ape', onDone: pay)
+HoldButton('Tip', note: 'Hold', sticker: 'bear', onRelease: (charge) => tip(charge)) // 0 to 1
+SlideButton('Slide to send', sticker: 'shiba', onDone: send)
+WorkButton('Confirm', done: 'Done', failed: 'Try again', sticker: 'robot', onTap: confirm) // returns whether it worked
+```
+
+Set `color` to repaint the whole slab. Stickers may stick out above or below a button, so leave some room. One such button on a screen is usually enough.
+
+Try them all, with your own sticker, in the Showcase of [Wobbo Studio](https://wobbostudio.serverpod.space).
 
 ### Dialog
 
@@ -165,6 +191,15 @@ showRecap(context, pages: const [
 ```
 
 The recap expands from the widget that owns `context`. Use `RecapPage(color, child: ...)` for custom content.
+
+Backdrops and layouts take turns, so that no two pages look alike. Choose your own with `back` (`rays`, `waves`, `rings`, `confetti`, `tiles`, `glow`), `layout` (`center`, `poster`, `side`) and `second`, the color the background drifts into.
+
+### Graphs
+
+```dart
+SizedBox(height: 600, child: YearGraph(values: days, sticker: 'fox'))  // one value per day, the last is today
+DayGraph(values: days, color: Colors.green, onDay: (day, value) => show(day))
+```
 
 ### Banner
 

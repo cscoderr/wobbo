@@ -48,6 +48,11 @@ Bouncy(onTap: save, child: MyButton())
 
 - Gives way under the finger and springs back. `depth` is how much.
 - `onTap` is optional, so it can go round a button that handles its own taps.
+- `semanticLabel` is what screen readers say instead of what is inside, and `selected` whether it is the chosen one. With a label and no `onTap` it is a button that is switched off.
+
+## `inkOn`
+
+`inkOn(color)` gives white or a very dark shade, whichever can be read on that colour.
 
 ## Code and tests
 

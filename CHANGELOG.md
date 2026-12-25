@@ -1,3 +1,23 @@
+## 0.3.0
+
+- 3D buttons with a sticker on them:
+  - `StickerButton`: a slab that sinks and tips where it is pressed. Its sticker stands on it, or holds one of its edges with `perch`, and with `crossing` it hops or shoots to the other end at every tap.
+  - `ReachButton`: hold it, and the sticker's arm stretches to the other end.
+  - `HoldButton`: presses the sticker flat while held, and says how long that was.
+  - `SlideButton`: take the sticker across to confirm.
+  - `WorkButton`: shows that it is busy, and then how it went.
+  - `StickerSwitch` and `StickerCoin`: a switch and a coin to toss.
+- `YearGraph`: twelve small months and a large one. Tap a month and its days fly up, and with a `sticker` the days that were kept uncover it.
+- `DayGraph`: every day as a tile, a week to a column.
+- Recaps no longer look the same on every page: six backdrops and three layouts take turns, and the background drifts between two colours. Choose with `back`, `layout` and `second` on `RecapPage`. For the look from before, set `back: RecapBack.rays, layout: RecapLayout.center`.
+- `valuesByDay({date: value})`: the list the graphs want, from the dates an app has.
+- `onTapDay` on both graphs, to open the day that was tapped.
+- `Bouncy` takes `semanticLabel` and `selected`, for screen readers.
+- `inkOn(color)`: a colour for words that can be read on any other.
+- `Drawing.feet`: how far down its box a sticker stands, to put it on something.
+- The `glow` backdrop and the graphs are cheap to draw, and a test keeps every part that way.
+- New stickers: `rocket`, and for Christmas `santa`, `reindeer`, `snowman`, `christmas_tree`, `gift` (tap it), `gingerbread` and `bauble`.
+
 ## 0.2.0
 
 - Stickers can follow a number from your app: `Sticker('battery', inputs: {'charge': 40})`, or `controller.set('charge', 40)`. In a sticker file, `input` names the number, `tie` moves a part with it and `when` picks a state. See FORMAT.md.
