@@ -1,6 +1,6 @@
 name: wobbo_cli
 description: The wobbo command. Starts, checks, previews and exports animated stickers for Flutter, from the terminal.
-version: 0.1.0
+version: 0.2.0
 repository: https://github.com/cscoderr/wobbo/tree/main/cli
 issue_tracker: https://github.com/cscoderr/wobbo/issues
 
@@ -13,7 +13,7 @@ executables:
 dependencies:
   args: ^2.6.0
   path: ^1.9.0
-  wobbo_core: ^0.2.0
+  wobbo_core: ^0.3.0
   yaml: ^3.1.2
   yaml_edit: ^2.2.2
 

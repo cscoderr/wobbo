@@ -1,3 +1,15 @@
+## 0.4.0
+
+- Heads that turn: `follow` lets a part lean towards what the eyes look at, so that a flat drawing gets depth.
+- `swing`: ears, tails and earrings hang loose, and trail behind.
+- Parts can sit on other parts: `part hand 250,130 on arm`.
+- `colors`: put a sticker in your own colours, `Sticker('fox', colors: {'fur': Colors.teal})`. Shades go along.
+- `choices`: outfits that go with every mood, `Sticker('fox', choices: {'hat': 'beret', 'glasses': 'round'})`.
+- `controller.show('drop')`: a play of a few seconds, with a beginning, a middle and an end. The `dj` has one.
+- `bits`: zzz, hearts, tears, confetti, stars, notes and sparkles that fly off a sticker.
+- `fox` and `penguin` turn their heads, and `dj` too.
+- See FORMAT.md for the new lines. Files that use them need this version.
+
 ## 0.3.0
 
 - 3D buttons with a sticker on them:

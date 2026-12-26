@@ -16,6 +16,6 @@ A published version can be retracted, but never deleted or changed. Rehearse fir
 
 ## Good to know
 
-- The hint about `pubspec_overrides.yaml` is expected. That file points at the local `core/`, and is not published.
+- The hint about `pubspec_overrides.yaml` is expected, in the root and in `cli/`. Those files point at the local `core/`, and are not published.
 - `.pubignore` keeps `docs/`, `tool/` and `CLAUDE.md` out of the package. Do not add `/core/` to it: inside a git repository that empties `wobbo_core` as well.
 - pub.dev shows the README's pictures from GitHub, so the repository has to be public and the branch has to be `main`.
