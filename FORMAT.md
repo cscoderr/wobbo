@@ -24,7 +24,7 @@ Then one shape a line, **back to front**:
 | `clip path` ... `endclip` | the shapes between show only inside the path. No clips inside clips |
 | `eye x,y rx,ry tilt pupil` | an eye that blinks and looks around. Not inside a clip |
 
-`COLOUR` is `RRGGBB`, or `RRGGBBAA` to see through it.
+`COLOUR` is `RRGGBB`, or `RRGGBBAA` to see through it, or [a name](#colours-and-outfits).
 
 Paths:
 
@@ -67,6 +67,7 @@ This robot starts asleep. A tap wakes it, it waves, and it dozes off again after
 |---|---|
 | `start STATE` | the state it begins in; `calm` without it |
 | `part NAME x,y` | names a piece that moves as one, and the point it turns round, like a shoulder |
+| `part NAME x,y on PART` | the same, but it goes along with another part, like a hand on an arm. That part comes first |
 | `~NAME` before a shape | puts the shape in that part. Eyes and whole clips too |
 | `move NAME SECONDS PART turn a b c ...` | turns the part through those degrees, evenly spread over the time, eased, again and again |
 | the same with `x`, `y`, `size`, `wide` or `tall` | slides it that far, or scales it in per cent: evenly, or one way only. Lines with the same move name play together |
@@ -82,6 +83,68 @@ This robot starts asleep. A tap wakes it, it waves, and it dozes off again after
 | `on EVENT ... do ACTION` | does something as well, or instead: `on tap do spin`, `on tap happy do hop` |
 
 The actions are `hop`, `spin`, `flip`, `shake`, `grow` and `squash`. They move the whole drawing once, and work on things without a face.
+
+## Depth, and things that hang loose
+
+```
+@pup
+part head 150,180
+part ear 90,80 on head
+f ffb35c E 150,240 60 50 0
+~head f ffb35c E 150,120 80 70 0
+~ear f c9803a E 80,120 18 44 10
+~head eye 120,115 18,22 0 13
+~head eye 180,115 18,22 0 13
+follow head 7 5
+swing ear 24
+```
+
+| Line | Does |
+|---|---|
+| `follow PART X Y` | the part leans up to that far towards what the eyes look at. A whole head moves 5 to 8, and a nose on it 3 or 4 more. Below 0 it leans away, for hair at the back |
+| `swing PART DEGREES` | the part hangs from its point, and trails behind when what it is on moves, or when the whole drawing hops or leans. It never goes further than about that |
+
+Both stop under Reduce Motion and with `moves: false`.
+
+## Colours and outfits
+
+```
+color fur f2a44f
+color dark fur -15
+choice hat none beret cap
+f fur E 150,150 90 90 0
+f dark E 150,220 60 20 0
+?hat=beret f 3d6bff E 150,60 70 24 0
+?hat=beret,cap s 2b2f45 6 L 90,72 210,72
+```
+
+| Line | Does |
+|---|---|
+| `color NAME RRGGBB` | names a colour, so that an app can change it. A name is a word that does not read as a colour itself |
+| `color NAME OTHER -15` | the same colour as another, 15 per cent darker. Above 0 is lighter. It goes along when the other one is changed |
+| `choice NAME A B ...` | something with several looks, whatever the state. It begins with the first |
+| `?NAME=A` before a shape | shows only with that look. `?hat=beret,cap` with either, and `?!hat=none` with any but that one. It goes together with a state: `?happy ?hat=cap` |
+
+In Flutter: `Sticker('fox', colors: {'fur': Colors.teal}, choices: {'hat': 'beret'})`, or `controller.choose('hat', 'beret')`.
+
+## Shows, and things that fly off
+
+```
+state building look -.4,.8 play build
+state dropping eyes -1 like happy play jump
+bits confetti 150,60 34 dropping
+show drop building 1.8 surprised .7 dropping 2.8 do grow
+on tap show drop
+```
+
+| Line | Does |
+|---|---|
+| `show NAME STATE SECONDS STATE SECONDS ...` | a little play: those states one after another, and then back to where it was. Each may end with `do ACTION`. The moves of each state begin at the beginning |
+| `on EVENT show NAME` | starts it. Your app can too: `controller.show('drop')` |
+| `bits KIND x,y SIZE` | little things that fly from there: `zzz`, `hearts`, `tears`, `confetti`, `stars` (they go round), `notes` or `sparkles` |
+| `bits KIND x,y SIZE STATE on PART` | only in that state, and going along with that part. Both may be left out, and states are written as after `?` |
+
+Anything else that changes the state ends a show.
 
 ## Numbers from your app
 

@@ -1,6 +1,7 @@
 import 'dart:math' as m;
 
 import 'art.dart';
+import 'script.dart';
 
 typedef Spot = ({double x, double y});
 
@@ -162,6 +163,15 @@ Box? boundsOf(Iterable<Shape> shapes) {
     }
   }
   return l > r ? null : (l: l, t: t, r: r, b: b);
+}
+
+/// How [part] hangs: the way from its point to the middle of what it draws,
+/// sized for [Swing.pull]. The further it reaches, the slower it is to swing.
+Spot armOf(Iterable<Shape> shapes, Part part) {
+  final at = boundsOf(shapes.where((s) => s.part == part.name))?.middle, x = (at?.x ?? part.x) - part.x, y = (at?.y ?? part.y) - part.y, far = m.sqrt(x * x + y * y);
+  if (far < 1) return (x: 0, y: 1 / 30);
+  final k = far * m.max(30, far);
+  return (x: x / k, y: y / k);
 }
 
 /// The part of the plane a picture needs: the canvas, plus any hat that sticks

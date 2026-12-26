@@ -1,14 +1,38 @@
+import 'dart:math' as m;
+
+import 'bits.dart';
+
 /// How a drawing behaves: its states, what moves in them, and what makes it go
 /// from one to another. All of it is optional.
 class Script {
-  Script({this.start, List<Part>? parts, List<Track>? moves, List<StateRule>? states, List<Trigger>? triggers, List<Input>? inputs, List<Tie>? ties, List<When>? whens})
-    : parts = parts ?? [],
-      moves = moves ?? [],
-      states = states ?? [],
-      triggers = triggers ?? [],
-      inputs = inputs ?? [],
-      ties = ties ?? [],
-      whens = whens ?? [];
+  Script({
+    this.start,
+    List<Part>? parts,
+    List<Track>? moves,
+    List<StateRule>? states,
+    List<Trigger>? triggers,
+    List<Input>? inputs,
+    List<Tie>? ties,
+    List<When>? whens,
+    List<Dye>? colors,
+    List<Choice>? choices,
+    List<Follow>? follows,
+    List<Swing>? swings,
+    List<Bits>? bits,
+    List<Show>? shows,
+  }) : parts = parts ?? [],
+       moves = moves ?? [],
+       states = states ?? [],
+       triggers = triggers ?? [],
+       inputs = inputs ?? [],
+       ties = ties ?? [],
+       whens = whens ?? [],
+       colors = colors ?? [],
+       choices = choices ?? [],
+       follows = follows ?? [],
+       swings = swings ?? [],
+       bits = bits ?? [],
+       shows = shows ?? [];
 
   /// The state it begins in; calm when it does not say.
   String? start;
@@ -25,7 +49,36 @@ class Script {
   final List<Tie> ties;
   final List<When> whens;
 
-  bool get isEmpty => start == null && parts.isEmpty && moves.isEmpty && states.isEmpty && triggers.isEmpty && inputs.isEmpty && ties.isEmpty && whens.isEmpty;
+  /// Colours with a name, which an app can change.
+  final List<Dye> colors;
+
+  /// What it can wear or hold, apart from its state.
+  final List<Choice> choices;
+
+  /// The parts that lean towards what the eyes look at, and those that lag
+  /// behind when what they hang from moves.
+  final List<Follow> follows;
+  final List<Swing> swings;
+
+  /// Hearts, tears and other little things that fly off.
+  final List<Bits> bits;
+  final List<Show> shows;
+
+  bool get isEmpty =>
+      start == null &&
+      parts.isEmpty &&
+      moves.isEmpty &&
+      states.isEmpty &&
+      triggers.isEmpty &&
+      inputs.isEmpty &&
+      ties.isEmpty &&
+      whens.isEmpty &&
+      colors.isEmpty &&
+      choices.isEmpty &&
+      follows.isEmpty &&
+      swings.isEmpty &&
+      bits.isEmpty &&
+      shows.isEmpty;
 
   Script copy() => Script(
     start: start,
@@ -36,7 +89,39 @@ class Script {
     inputs: [...inputs],
     ties: [for (final t in ties) t.copy()],
     whens: [...whens],
+    colors: [...colors],
+    choices: [...choices],
+    follows: [for (final f in follows) f.copy()],
+    swings: [for (final s in swings) s.copy()],
+    bits: [for (final b in bits) b.copy()],
+    shows: [...shows],
   );
+
+  Choice? choice(String? name) => choices.where((c) => c.name == name).firstOrNull;
+  Show? show(String? name) => shows.where((s) => s.name == name).firstOrNull;
+
+  /// [color] as RRGGBB or RRGGBBAA. It may be the name of one of [colors], and
+  /// [over] says what an app wants instead of some of them.
+  String hex(String color, [Map<String, String> over = const {}]) {
+    for (var turns = 0; turns <= colors.length; turns++) {
+      if (over[color] case final o?) return o;
+      final dye = colors.where((c) => c.name == color).firstOrNull;
+      if (dye == null) return color;
+      if (dye.of == null) return dye.hex;
+      if (dye.by != 0) return shade(hex(dye.of!, over), dye.by);
+      color = dye.of!;
+    }
+    return '111113';
+  }
+
+  /// The part called [name] and all it sits on, from the bottom up.
+  List<Part> chain(String? name) {
+    final out = <Part>[];
+    for (var p = part(name); p != null && !out.contains(p); p = part(p.on)) {
+      out.insert(0, p);
+    }
+    return out;
+  }
 
   Input? input(String? name) => inputs.where((i) => i.name == name).firstOrNull;
 
@@ -111,10 +196,87 @@ const standardStates = {
 
 /// A piece that moves as one, like an arm, and the point it turns round.
 class Part {
-  Part(this.name, this.x, this.y);
+  Part(this.name, this.x, this.y, {this.on});
   String name;
   double x, y;
-  Part copy() => Part(name, x, y);
+
+  /// The part it sits on and goes along with, like a hand on an arm.
+  String? on;
+  Part copy() => Part(name, x, y, on: on);
+}
+
+/// A colour with a name: a [hex] of its own, or [of] another one, [by] so many
+/// per cent lighter, or darker below 0.
+class Dye {
+  const Dye(this.name, this.hex) : of = null, by = 0;
+  const Dye.of(this.name, String this.of, this.by) : hex = '';
+  final String name, hex;
+  final String? of;
+  final double by;
+}
+
+/// [hex] mixed with [by] per cent of white, or of black below 0.
+String shade(String hex, double by) {
+  final to = by < 0 ? 0 : 255, k = by.abs().clamp(0, 100) / 100;
+  String mix(int i) {
+    final v = int.parse(hex.substring(i, i + 2), radix: 16);
+    return (v + (to - v) * k).round().toRadixString(16).padLeft(2, '0');
+  }
+
+  return '${mix(0)}${mix(2)}${mix(4)}${hex.substring(6)}';
+}
+
+/// Something with several looks, like a hat: none, beret or cap. The first is
+/// where it begins.
+class Choice {
+  const Choice(this.name, this.options);
+  final String name;
+  final List<String> options;
+}
+
+/// "This part leans up to [x] and [y] towards what the eyes look at." Below 0
+/// it leans away, like hair at the back of a head.
+class Follow {
+  Follow(this.part, this.x, this.y);
+  String part;
+  double x, y;
+  Follow copy() => Follow(part, x, y);
+}
+
+/// "This part hangs loose, and swings up to [degrees]."
+class Swing {
+  Swing(this.part, this.degrees);
+  String part;
+  double degrees;
+  Swing copy() => Swing(part, degrees);
+
+  /// How far it hangs back when what it hangs from has gone [x], [y] and turned
+  /// [turn] radians. [arm] comes from [armOf].
+  static double pull(({double x, double y}) arm, double x, double y, double turn) => arm.y * x - arm.x * y - turn;
+
+  /// Its angle in degrees, when it is still [behind] by that much of a [pull].
+  double angle(double behind) {
+    final e = m.exp(4.4 * behind.clamp(-4, 4));
+    return degrees * (e - 1) / (e + 1);
+  }
+
+  /// The spring a [pull] settles on.
+  static const response = .55, damping = .22;
+}
+
+/// A little play: [moments] one after another, and then back to where it was.
+class Show {
+  const Show(this.name, this.moments);
+  final String name;
+  final List<Moment> moments;
+}
+
+/// One piece of a [Show]: a state, how long it lasts, and what it does first.
+class Moment {
+  const Moment(this.state, this.seconds, [this.act]);
+  final String state;
+  final double seconds;
+  final Act? act;
 }
 
 /// What a [Track] or a [Tie] changes. [wide] and [tall] stretch one way only.
@@ -256,7 +418,10 @@ class When {
 
 /// "On this event, go to that state", or do something, or both.
 class Trigger {
-  const Trigger(this.event, this.to, {this.from, this.act});
+  const Trigger(this.event, this.to, {this.from, this.act, this.show});
+
+  /// The [Show] it starts, or null.
+  final String? show;
 
   /// `tap`, or any word your app fires.
   final String event;

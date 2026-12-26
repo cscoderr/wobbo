@@ -102,24 +102,32 @@ f ffd166 E 34,190 12 12 0
 f ffd166 E 266,190 12 12 0
 
 @penguin
+color coat 2a3558
+color scarf ff5a4e
+part face 150,150
+part beak 150,146 on face
+part wing 76,168
 part wave 226,180
 f ffb020 E 112,284 28 11 0
 f ffb020 E 188,284 28 11 0
-f 2a3558 S 150,24 206,48 232,130 230,226 196,276 150,286 104,276 70,226 68,130 94,48
+f coat S 150,24 206,48 232,130 230,226 196,276 150,286 104,276 70,226 68,130 94,48
 f ffffff S 150,96 178,70 212,96 212,150 208,226 150,268 92,226 88,150 88,96 122,70
-eye 118,112 18,23 4 14
-eye 182,112 18,23 -4 14
-f ff9fb0 E 98,146 13 8 0
-f ff9fb0 E 202,146 13 8 0
-?calm,sad,angry f ffb020 S 126,140! 150,128 174,140! 150,160
-?happy,surprised f e8930a S 126,142! 150,134 174,142! 150,178
-?happy,surprised f ffb020 S 124,140! 150,124 176,140! 150,150
-s ff5a4e 13 C 78,86 92,34 150,20 208,34 222,86
-f ff5a4e E 74,108 17 24 0
-f ff5a4e E 226,108 17 24 0
-f 2a3558 S 74,160! 46,196 44,236! 80,216
-~wave f 2a3558 S 222,156! 262,140 282,104! 270,176 228,206!
+~face eye 118,112 18,23 4 14
+~face eye 182,112 18,23 -4 14
+~face f ff9fb0 E 98,146 13 8 0
+~face f ff9fb0 E 202,146 13 8 0
+?calm,sad,angry ~beak f ffb020 S 126,140! 150,128 174,140! 150,160
+?happy,surprised ~beak f e8930a S 126,142! 150,134 174,142! 150,178
+?happy,surprised ~beak f ffb020 S 124,140! 150,124 176,140! 150,150
+s scarf 13 C 78,86 92,34 150,20 208,34 222,86
+f scarf E 74,108 17 24 0
+f scarf E 226,108 17 24 0
+~wing f coat S 74,160! 46,196 44,236! 80,216
+~wave f coat S 222,156! 262,140 282,104! 270,176 228,206!
 move hello 2.8 wave turn 0 24 -6 24 0 0 0
+follow face 5 4
+follow beak 4 3
+swing wing 20
 on tap laugh
 state laugh then calm 1.8
 ''';

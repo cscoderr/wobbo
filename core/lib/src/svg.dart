@@ -23,7 +23,11 @@ extension SvgPath on Outline {
 extension ToSvg on Art {
   /// A standalone picture of one state, looking straight ahead and standing
   /// still.
-  String toSvg({String mood = 'calm', double border = 0}) {
+  ///
+  /// [look] turns the eyes, each way from -1 to 1. For other colours or another
+  /// outfit, begin with [Art.dressed].
+  String toSvg({String mood = 'calm', double border = 0, Spot look = (x: 0, y: 0)}) {
+    if (dresses && all.any((s) => s.pick != null || s.color != script.hex(s.color))) return dressed().toSvg(mood: mood, border: border, look: look);
     final rule = script.rule(mood);
     var eye = 0;
     mood = face(mood);
@@ -48,7 +52,9 @@ extension ToSvg on Art {
           s.inside.forEach(draw);
           out.add('</g>');
         case ShapeKind.eye:
-          final id = '$name-${clips++}', o = s.outline, t = o.c * m.pi / 180, u = s.pupil * .32, v = -s.pupil * .36;
+          final id = '$name-${clips++}', o = s.outline, t = o.c * m.pi / 180;
+          final far = m.min(1.0, m.sqrt(look.x * look.x + look.y * look.y)), a = m.atan2(look.y, look.x) - t;
+          final px = m.cos(a) * (o.a - s.pupil * .7) * far, py = m.sin(a) * (o.b - s.pupil * .7) * far, u = px + s.pupil * .32, v = py - s.pupil * .36;
           final open = (eye++).isEven ? rule.left ?? 1 : rule.right ?? 1;
           if (open <= .08) {
             final h = o.b * (open < -.08 ? -.42 : .42);
@@ -59,7 +65,7 @@ extension ToSvg on Art {
           }
           if (open != 1) out.add('<g transform="translate(${_n(o.x)} ${_n(o.y)}) rotate(${_n(o.c)}) scale(1 ${_n(open)}) rotate(${_n(-o.c)}) translate(${_n(-o.x)} ${_n(-o.y)})">');
           out.add(
-            '<clipPath id="$id"><path d="$d"/></clipPath><path d="$d" fill="#fff"/><g clip-path="url(#$id)"><circle cx="${_n(o.x)}" cy="${_n(o.y)}" r="${_n(s.pupil)}" fill="#241a1c"/>'
+            '<clipPath id="$id"><path d="$d"/></clipPath><path d="$d" fill="#fff"/><g clip-path="url(#$id)"><circle cx="${_n(o.x + px * m.cos(t) - py * m.sin(t))}" cy="${_n(o.y + px * m.sin(t) + py * m.cos(t))}" r="${_n(s.pupil)}" fill="#241a1c"/>'
             '<circle cx="${_n(o.x + u * m.cos(t) - v * m.sin(t))}" cy="${_n(o.y + u * m.sin(t) + v * m.cos(t))}" r="${_n(s.pupil * .26)}" fill="#fff"/></g>${open != 1 ? '</g>' : ''}',
           );
       }

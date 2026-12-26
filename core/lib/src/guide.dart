@@ -33,14 +33,19 @@ A line that starts with ?calm shows only in that state. ?happy,wink means in eit
 # Making it move (optional)
 
 part NAME x,y                      a piece that moves as one, and the point it turns round. Write it right after @name, then put ~NAME in front of every shape of that piece: ~arm f 7a482c S ...
+part NAME x,y on PART              the same, but it goes along with another piece, like a hand on an arm or an earring on a head
 move NAME seconds PART turn 0 20 0  plays over and over. turn is in degrees; x and y move it; size is in per cent, like 100 110 100. End where you began. Repeat the last value to rest
+follow PART X Y                    leans up to that far towards what the eyes look at. For a whole head: follow head 7 5. Hair at the back leans the other way: follow back -3 -2
+swing PART DEGREES                 hangs loose, and trails behind when what it is on moves: earrings, ears, tails, scarves, tassels. 15 to 30 is right, and its point is where it is fixed
+bits KIND x,y SIZE STATE           little things that fly up from there in that state: zzz, hearts, tears, confetti, stars, notes or sparkles. SIZE is about 30. Add: on PART
+color NAME RRGGBB                  names a colour, so that an app can change it: color fur f2a44f, then: f fur E ... And color dark fur -15 is fur, 15 per cent darker
 start STATE                        the state it begins in, if not calm
 state NAME eyes 1 0 look 0,.8 play MOVE then calm 2
                                    any of: how open the left and right eye are (0 shut, -1 shut and smiling); where they look; which moves play only here; where it goes after some seconds
 on tap STATE                       or: on tap FROM TO
 on tap do spin                     the whole drawing does one thing once: hop, spin, flip, shake, grow or squash. It can follow a state too: on tap happy do hop, or state calm then calm 4 do spin
 
-Order: @name, start, part lines, shapes, move, state, on. A wave or a nod is enough. Move an arm from its shoulder and keep turns under 25 degrees.
+Order: @name, start, color, part lines, shapes, move, follow, swing, bits, state, on. A wave or a nod is enough. Move an arm from its shoulder and keep turns under 25 degrees.
 
 # How to draw well
 

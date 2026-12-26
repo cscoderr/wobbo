@@ -1,3 +1,4 @@
+import 'bits.dart';
 import 'script.dart';
 
 /// A line of sticker art that could not be read.
@@ -85,7 +86,7 @@ enum ShapeKind { fill, line, dash, clip, eye }
 
 /// One shape of an [Art].
 class Shape {
-  Shape(this.kind, this.outline, {this.mood, this.color = '111113', this.width = 8, this.on = 14, this.off = 14, this.pupil = 0, this.part, List<Shape>? inside})
+  Shape(this.kind, this.outline, {this.mood, this.pick, this.color = '111113', this.width = 8, this.on = 14, this.off = 14, this.pupil = 0, this.part, List<Shape>? inside})
     : inside = inside ?? [];
 
   ShapeKind kind;
@@ -97,10 +98,15 @@ class Shape {
   /// written `happy,wink`; `!asleep` means in every state but that one.
   String? mood;
 
+  /// The [Choice] it belongs to, as `hat=beret`, `hat=beret,cap` or `!hat=none`.
+  /// Null when it is there whatever was chosen.
+  String? pick;
+
   /// The [Part] it moves with, or null. Shapes in a clip move with the clip.
   String? part;
 
-  /// RRGGBB or RRGGBBAA, in lower case. Eyes and clips have none.
+  /// RRGGBB or RRGGBBAA, in lower case, or the name of one of [Script.colors]:
+  /// see [Script.hex]. Eyes and clips have none.
   String color;
 
   /// Of a line or a dashed line.
@@ -117,22 +123,42 @@ class Shape {
   bool get coloured => kind == ShapeKind.fill || stroked;
 
   /// [now] is the state whose face is on: see [Art.face].
-  bool shows(String? now) {
-    final m = mood;
+  bool shows(String? now) => inState(mood, now);
+
+  /// Whether it is there when [chosen] says what was picked for each choice.
+  bool worn(Map<String, String> chosen) {
+    final p = pick;
+    if (p == null) return true;
+    final not = p.startsWith('!'), at = p.indexOf('=');
+    return p.substring(at + 1).split(',').contains(chosen[p.substring(not ? 1 : 0, at)]) != not;
+  }
+
+  /// Whether [m], written as [mood] is, holds in the state [now].
+  static bool inState(String? m, String? now) {
     if (m == null || m == now) return true;
     if (m.startsWith('!')) return !m.substring(1).split(',').contains(now);
     return m.contains(',') && m.split(',').contains(now);
   }
 
-  Shape copy() => Shape(kind, outline.copy(), mood: mood, color: color, width: width, on: on, off: off, pupil: pupil, part: part, inside: [for (final s in inside) s.copy()]);
+  Shape copy() =>
+      Shape(kind, outline.copy(), mood: mood, pick: pick, color: color, width: width, on: on, off: off, pupil: pupil, part: part, inside: [for (final s in inside) s.copy()]);
+
+  void _wear(List<Shape> all) => inside
+    ..clear()
+    ..addAll(all);
 
   static Shape? _parse(List<String> t) {
-    String? mood, part;
+    String? mood, part, pick;
     while (t[0].startsWith('?') || t[0].startsWith('~')) {
       final word = t[0].substring(1);
       if (t[0].startsWith('?')) {
         if (word.replaceFirst('!', '').split(',').any((w) => w.isEmpty)) throw const FormatException('name the state right after the ?');
-        mood = word;
+        if (word.contains('=')) {
+          if (!_picks.hasMatch(word)) throw const FormatException('a choice is: ?hat=beret, ?hat=beret,cap or ?!hat=none');
+          pick = word;
+        } else {
+          mood = word;
+        }
       } else {
         if (word.isEmpty) throw const FormatException('name the part right after the ~');
         part = word;
@@ -140,7 +166,9 @@ class Shape {
       if (t.length == 1) throw const FormatException('a shape should follow');
       t = t.sublist(1);
     }
-    return _shape(t, mood)?..part = part;
+    return _shape(t, mood)
+      ?..part = part
+      ..pick = pick;
   }
 
   static Shape? _shape(List<String> t, String? mood) {
@@ -163,13 +191,13 @@ class Shape {
         if (n.length != 6) throw const FormatException('an eye is: eye x,y rx,ry tilt pupil');
         return Shape(ShapeKind.eye, Outline.ellipse(n[0], n[1], n[2], n[3], n[4]), mood: mood, pupil: n[5]);
     }
-    throw FormatException('"${t[0]}" is not one of f, s, d, clip, endclip, eye, part, move, state, on, start, input, tie, when');
+    throw FormatException('"${t[0]}" is not one of f, s, d, clip, endclip, eye, ${_directives.join(', ')}');
   }
 
   /// The line, or lines, that draw it.
   String write([int digits = 1]) {
     String n(double v) => _write(v, digits);
-    final tag = '${mood == null ? '' : '?$mood '}${part == null ? '' : '~$part '}', o = outline;
+    final tag = '${mood == null ? '' : '?$mood '}${pick == null ? '' : '?$pick '}${part == null ? '' : '~$part '}', o = outline;
     return switch (kind) {
       ShapeKind.fill => '${tag}f $color ${o.write(digits)}',
       ShapeKind.line => '${tag}s $color ${n(width)} ${o.write(digits)}',
@@ -215,28 +243,63 @@ class Art {
   };
 
   /// Every state worth offering: its own, and with eyes the standard ones too.
-  Set<String> get states => {...moods, for (final s in script.states) s.name, if (all.any((s) => s.kind == ShapeKind.eye)) ...standardStates.keys};
+  Set<String> get states => {
+    ...moods,
+    for (final s in script.states) s.name,
+    for (final b in script.bits)
+      if (b.mood case final m? when !m.startsWith('!')) ...m.split(','),
+    for (final s in script.shows)
+      for (final m in s.moments)
+        if (m.state != 'calm') m.state,
+    if (all.any((s) => s.kind == ShapeKind.eye)) ...standardStates.keys,
+  };
 
   /// Which state's shapes to show in [state]: its own when some shape is tagged
   /// with it, and otherwise those of the state it is like.
   String face(String state) => faceOf(state, moods, script);
+
+  /// It in one look: every colour as RRGGBB, and only what is worn. [colors]
+  /// and [choices] say what an app wants; the rest is as the drawing has it.
+  Art dressed({Map<String, String> colors = const {}, Map<String, String> choices = const {}}) {
+    final on = {for (final c in script.choices) c.name: c.options.contains(choices[c.name]) ? choices[c.name]! : c.options.first};
+    List<Shape> dress(List<Shape> all) => [
+      for (final s in all)
+        if (s.worn(on))
+          s.copy()
+            ..color = script.hex(s.color, colors)
+            ..pick = null
+            .._wear(dress(s.inside)),
+    ];
+    return Art(name, width: width, height: height, shapes: dress(shapes), script: script.copy());
+  }
+
+  /// Whether [dressed] would change anything.
+  bool get dresses => script.colors.isNotEmpty || script.choices.isNotEmpty;
 
   /// The text it can be read back from. The usual one digit after the point is
   /// finer than anyone can see.
   String write([int digits = 1]) {
     String n(double v) => _write(v, digits < 2 ? 2 : digits);
     final Script(:start, :parts, :moves, :states, :triggers, :inputs, :ties, :whens) = script;
+    // What a part sits on is written before it.
+    final ordered = {for (final p in parts) ...script.chain(p.name)};
     return '${[
       '@$name${width == 300 && height == 300 ? '' : ' ${_write(width, digits)} ${_write(height, digits)}'}',
       if (start != null) 'start $start',
       for (final i in inputs) ['input', i.name, n(i.from), n(i.to), if (i.start != i.from) n(i.start)].join(' '),
-      for (final p in parts) 'part ${p.name} ${_write(p.x, digits)},${_write(p.y, digits)}',
+      for (final c in script.colors) 'color ${c.name} ${c.of == null ? c.hex : '${c.of} ${n(c.by)}'}',
+      for (final c in script.choices) 'choice ${c.name} ${c.options.join(' ')}',
+      for (final p in ordered) 'part ${p.name} ${_write(p.x, digits)},${_write(p.y, digits)}${p.on == null ? '' : ' on ${p.on}'}',
       for (final s in shapes) s.write(digits),
       for (final m in moves) 'move ${m.move} ${n(m.seconds)} ${m.part} ${m.way.name} ${m.values.map(n).join(' ')}',
       for (final t in ties) 'tie ${t.input} ${t.part} ${t.way.name} ${t.values.map(n).join(' ')}',
+      for (final f in script.follows) 'follow ${f.part} ${n(f.x)} ${n(f.y)}',
+      for (final s in script.swings) 'swing ${s.part} ${n(s.degrees)}',
+      for (final b in script.bits) 'bits ${b.kind.name} ${_write(b.x, digits)},${_write(b.y, digits)} ${n(b.size)}${b.mood == null ? '' : ' ${b.mood}'}${b.on == null ? '' : ' on ${b.on}'}',
       for (final s in states) ['state ${s.name}', if (s.left != null || s.right != null) 'eyes ${n(s.left ?? 1)}${s.left == s.right ? '' : ' ${n(s.right ?? 1)}'}', if (s.look case (:final x, :final y)) 'look ${n(x)},${n(y)}', if (s.like != null) 'like ${s.like}', if (s.plays.isNotEmpty) 'play ${s.plays.join(',')}', if (s.then != null) 'then ${s.then} ${n(s.after)}', if (s.then != null && s.act != null) 'do ${s.act!.name}'].join(' '),
       for (final w in whens) 'when ${w.input} ${w.sign} ${n(w.than)} ${w.to}',
-      for (final t in triggers) ['on', t.event, ?t.from, ?(t.to ?? t.from), if (t.act != null) 'do ${t.act!.name}'].join(' '),
+      for (final s in script.shows) ['show ${s.name}', for (final m in s.moments) '${m.state} ${n(m.seconds)}${m.act == null ? '' : ' do ${m.act!.name}'}'].join(' '),
+      for (final t in triggers) ['on', t.event, ?t.from, if (t.show == null) ?(t.to ?? t.from), if (t.show != null) 'show ${t.show}', if (t.show == null && t.act != null) 'do ${t.act!.name}'].join(' '),
     ].join('\n')}\n';
   }
 
@@ -257,9 +320,17 @@ class Art {
         final known = switch (what) {
           'part' => script.part(name) != null,
           'input' => script.input(name) != null,
+          'choice' => script.choice(name) != null,
+          'show' => script.show(name) != null,
+          'colour' => script.colors.any((c) => c.name == name),
           _ => script.moves.any((m) => m.move == name),
         };
-        if (!known) throw StickerFormatException(where, text, 'there is no $what called "$name"');
+        if (!known)
+          throw StickerFormatException(
+            where,
+            text,
+            what == 'colour' ? '"$name" is not a colour; write RRGGBB, or name it first: color $name RRGGBB' : 'there is no $what called "$name"',
+          );
       }
       wanted.clear();
     }
@@ -287,6 +358,8 @@ class Art {
           continue;
         }
         shape = Shape._parse(t);
+        if (shape case Shape(coloured: true, :final color) when !_hex.hasMatch(color)) wanted.add((at, line, 'colour', color));
+        if (shape?.pick case final p?) wanted.add((at, line, 'choice', p.substring(p.startsWith('!') ? 1 : 0, p.indexOf('='))));
         if (shape?.part case final p?) {
           if (clip != null) bad(line, 'put the ~ on the clip; what is inside moves with it');
           wanted.add((at, line, 'part', p));
@@ -313,7 +386,7 @@ class Art {
   }
 }
 
-const _directives = {'start', 'part', 'move', 'state', 'on', 'input', 'tie', 'when'};
+const _directives = {'start', 'part', 'move', 'state', 'on', 'input', 'tie', 'when', 'color', 'choice', 'follow', 'swing', 'bits', 'show'};
 
 Way? _way(String? s) => Way.values.where((w) => w.name == s).firstOrNull;
 
@@ -323,10 +396,59 @@ void _directive(List<String> t, Script s, void Function(String what, String name
       if (t.length != 2) throw const FormatException('the beginning is: start STATE');
       s.start = t[1];
     case 'part':
-      final at = t.length == 3 ? t[2].split(',') : const <String>[];
-      if (at.length != 2) throw const FormatException('a part is: part NAME x,y');
+      final on = t.length == 5 && t[3] == 'on' ? t[4] : null, at = t.length == 3 || on != null ? t[2].split(',') : const <String>[];
+      if (at.length != 2) throw const FormatException('a part is: part NAME x,y, and it may end with: on PART');
       if (s.part(t[1]) != null) throw FormatException('there are two parts called "${t[1]}"');
-      s.parts.add(Part(t[1], _number(at[0]), _number(at[1])));
+      if (on != null && s.part(on) == null) throw FormatException('there is no part called "$on" above this line');
+      s.parts.add(Part(t[1], _number(at[0]), _number(at[1]), on: on));
+    case 'color':
+      if (t.length != 3 && t.length != 4) throw const FormatException('a colour is: color NAME RRGGBB, or: color NAME OTHER -15');
+      if (!_word.hasMatch(t[1]) || _hex.hasMatch(t[1])) throw FormatException('"${t[1]}" cannot name a colour; use a word like fur or skin2');
+      if (s.colors.any((c) => c.name == t[1])) throw FormatException('there are two colours called "${t[1]}"');
+      if (t.length == 3) {
+        final hex = t[2].toLowerCase();
+        s.colors.add(_hex.hasMatch(hex) ? Dye(t[1], hex) : throw FormatException('"${t[2]}" is not a colour; write RRGGBB or RRGGBBAA'));
+      } else {
+        if (!s.colors.any((c) => c.name == t[2])) throw FormatException('there is no colour called "${t[2]}" above this line');
+        s.colors.add(Dye.of(t[1], t[2], _number(t[3])));
+      }
+    case 'choice':
+      if (t.length < 4 || t.skip(2).toSet().length != t.length - 2) throw const FormatException('a choice is: choice NAME ONE OTHER ..., and it begins with the first');
+      if (t.skip(1).any((w) => !_word.hasMatch(w.toLowerCase()))) throw const FormatException('name a choice and its looks with letters and digits');
+      if (s.choice(t[1]) != null) throw FormatException('there are two choices called "${t[1]}"');
+      s.choices.add(Choice(t[1], t.sublist(2)));
+    case 'follow':
+      if (t.length != 4) throw const FormatException('a follow is: follow PART X Y, how far it leans towards what the eyes look at');
+      if (s.follows.any((f) => f.part == t[1])) throw FormatException('the part "${t[1]}" follows twice');
+      want('part', t[1]);
+      s.follows.add(Follow(t[1], _number(t[2]), _number(t[3])));
+    case 'swing':
+      if (t.length != 3) throw const FormatException('a swing is: swing PART DEGREES');
+      if (s.swings.any((w) => w.part == t[1])) throw FormatException('the part "${t[1]}" swings twice');
+      want('part', t[1]);
+      s.swings.add(Swing(t[1], _number(t[2])));
+    case 'bits':
+      final kind = BitKind.values.where((k) => k.name == t.elementAtOrNull(1)).firstOrNull, at = t.elementAtOrNull(2)?.split(',') ?? const [];
+      if (kind == null) throw FormatException('bits are one of ${BitKind.values.map((k) => k.name).join(', ')}');
+      final on = t.length > 5 && t[t.length - 2] == 'on' ? t.last : null, rest = t.length - (on == null ? 0 : 2);
+      if (at.length != 2 || rest < 4 || rest > 5) throw const FormatException('bits are: bits KIND x,y SIZE STATE on PART, with or without the state and the part');
+      final size = _number(t[3]);
+      if (size <= 0) throw const FormatException('bits need a size above 0');
+      if (on != null) want('part', on);
+      s.bits.add(Bits(kind, _number(at[0]), _number(at[1]), size, mood: rest == 5 ? t[4] : null, on: on));
+    case 'show':
+      if (t.length < 4) throw const FormatException('a show is: show NAME STATE SECONDS STATE SECONDS ..., and each may end with: do ACTION');
+      if (s.show(t[1]) != null) throw FormatException('there are two shows called "${t[1]}"');
+      final moments = <Moment>[];
+      for (var i = 2; i < t.length;) {
+        if (i + 1 >= t.length) throw const FormatException('write the seconds after each state');
+        final seconds = _number(t[i + 1]), does = t.elementAtOrNull(i + 2) == 'do';
+        if (seconds < .05) throw const FormatException('each piece of a show needs a time above 0');
+        if (does && i + 3 >= t.length) throw const FormatException('something should follow "do"');
+        moments.add(Moment(t[i], seconds, does ? _act(t[i + 3]) : null));
+        i += does ? 4 : 2;
+      }
+      s.shows.add(Show(t[1], moments));
     case 'move':
       final way = _way(t.elementAtOrNull(4));
       if (way == null || t.length < 7) throw const FormatException('a move is: move NAME seconds PART turn|x|y|size|wide|tall value value ...');
@@ -352,6 +474,9 @@ void _directive(List<String> t, Script s, void Function(String what, String name
       if (t.length != 5 || !When.signs.contains(t[2])) throw const FormatException('a when is: when INPUT < NUMBER STATE, with one of < <= > >= =');
       want('input', t[1]);
       s.whens.add(When(t[1], t[2], _number(t[3]), t[4]));
+    case 'on' when t.length > 3 && t.length < 6 && t[t.length - 2] == 'show':
+      want('show', t.last);
+      s.triggers.add(Trigger(t[1], null, from: t.length == 5 ? t[2] : null, show: t.last));
     case 'on':
       final does = t.length > 3 && t[t.length - 2] == 'do', to = t.sublist(t.length < 2 ? t.length : 2, does ? t.length - 2 : t.length);
       if (to.length > 2 || to.isEmpty && !does) throw const FormatException('a trigger is: on EVENT STATE, or on EVENT FROM TO, and it may end with: do ACTION');
@@ -402,6 +527,7 @@ Act _act(String s) => Act.values.where((a) => a.name == s).firstOrNull ?? (throw
 double _open(String s) => _number(s).clamp(-1, 1.3);
 
 final _space = RegExp(r'\s+');
+final _word = RegExp(r'^[a-z][a-z0-9_]*$'), _picks = RegExp(r'^!?[^=,!]+=[^=,!]+(,[^=,!]+)*$');
 final _hex = RegExp(r'^([0-9a-f]{6}|[0-9a-f]{8})$');
 
 double _number(String s) {
@@ -411,7 +537,7 @@ double _number(String s) {
 
 String _color(String s) {
   final c = s.toLowerCase();
-  return _hex.hasMatch(c) ? c : throw FormatException('"$s" is not a colour; write RRGGBB or RRGGBBAA');
+  return _hex.hasMatch(c) || _word.hasMatch(c) ? c : throw FormatException('"$s" is not a colour; write RRGGBB or RRGGBBAA');
 }
 
 String _write(double v, int digits) {
