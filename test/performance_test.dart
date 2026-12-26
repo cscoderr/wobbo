@@ -6,10 +6,23 @@ import 'package:wobbo/wobbo.dart';
 /// than a released app, so a part that does not fit here is far too slow.
 const _most = 8.0;
 
+/// Looks somewhere else at every beat, so that heads turn and ears swing.
+final _eyes = ValueNotifier<Offset?>(null);
+final _party = Drawing.parse('@party\nf ffb020 E 150,200 60 60 0\nbits confetti 150,140 50\n').single;
+
 void main() {
   final days = [for (var i = 0; i < 400; i++) (i * 7) % 6], other = days.reversed.toList();
   final parts = <String, Widget Function(int beat)>{
     '30 stickers': (_) => Wrap(children: [for (final n in Stickers.names.take(30)) Sticker(n, size: 64)]),
+    '30 foxes that look round': (b) {
+      _eyes.value = Offset(b.isEven ? 2000 : -2000, 100);
+      return Wrap(
+        children: [
+          for (var i = 0; i < 30; i++) Sticker('fox', size: 64, lookAt: _eyes, colors: {'fur': Colors.primaries[i % 10]}),
+        ],
+      );
+    },
+    '12 with confetti': (_) => Wrap(children: [for (var i = 0; i < 12; i++) Sticker.drawing(_party, size: 90)]),
     'YearGraph': (b) => YearGraph(values: b.isEven ? days : other, sticker: b.isEven ? 'sun' : 'fox'),
     'DayGraph': (b) => DayGraph(values: b.isEven ? days : other, color: Colors.green, weeks: 26),
     'StickerButton': (_) => Center(

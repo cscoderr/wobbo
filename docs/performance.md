@@ -29,6 +29,8 @@ Milliseconds per frame while it moves, from `example/lib/speed.dart` on the same
 | Moving | Dart, usual | Dart, 1 in 20 | Drawing, usual | Drawing, 1 in 20 |
 |---|---|---|---|---|
 | 30 stickers | 0.4 | 0.5 | 2.8 | 3.1 |
+| 30 foxes that look round, each in a colour of its own | 1.0 | 1.2 | 2.9 | 3.1 |
+| 12 with confetti | 0.3 | 0.7 | 0.4 | 1.0 |
 | YearGraph, another month | 0.4 | 1.1 | 0.8 | 2.2 |
 | YearGraph, other days | 0.4 | 1.4 | 0.8 | 2.1 |
 | DayGraph | 0.4 | 0.6 | 0.5 | 0.8 |
@@ -64,4 +66,5 @@ What made parts slow, and what to do instead:
 
 - **Working out the same thing for every item in every frame.** The first `YearGraph` made three dates for each of its 365 days per frame: 11 ms. Kept in a list it is 0.4 ms.
 - **Drawing a sticker many times.** Draw it once into an image with `toImageSync`, then use `drawImageRect` with a source rectangle. An `ImageShader` looked the same and took four times as long.
+- **Asking for the same outfit in every frame.** Finding a dressed drawing by its colours took a fifth of the time of 30 foxes. `StickerLife` keeps it until something changes.
 - **Large gradients in every frame.** Draw one small image once, and stretch and colour it.

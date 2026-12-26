@@ -23,8 +23,25 @@ Widget _button(Widget w) => Padding(
   child: Center(child: w),
 );
 
+/// Looks somewhere else at every beat, so that heads turn and ears swing.
+final _eyes = ValueNotifier<Offset?>(null);
+final _party = Drawing.parse('@party\nf ffb020 E 150,200 60 60 0\nbits confetti 150,140 50\n').single;
+
 final _parts = <_Part>[
   ('30 stickers', (_) => Wrap(children: [for (final n in Stickers.names.take(30)) Sticker(n, size: 64)]), const [Offset(.1, .05), Offset(.4, .2)]),
+  (
+    '30 foxes that look round',
+    (b) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _eyes.value = Offset(b.isEven ? 2000 : -2000, 100));
+      return Wrap(
+        children: [
+          for (var i = 0; i < 30; i++) Sticker('fox', size: 64, lookAt: _eyes, colors: {'fur': Colors.primaries[i % 10]}),
+        ],
+      );
+    },
+    const [],
+  ),
+  ('12 with confetti', (_) => Wrap(children: [for (var i = 0; i < 12; i++) Sticker.drawing(_party, size: 90)]), const []),
   (
     'YearGraph, another month',
     (_) => Padding(

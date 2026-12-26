@@ -6,6 +6,8 @@ import 'package:flutter/painting.dart';
 import 'package:flutter/services.dart';
 import 'package:wobbo_core/wobbo_core.dart';
 
+import 'motion.dart' show unit;
+
 /// One vector drawing in the sticker format, ready to paint. See FORMAT.md.
 class Drawing {
   /// Makes [art] ready to paint. Later changes to [art] are not seen.
@@ -16,7 +18,45 @@ class Drawing {
       moods = art.moods,
       states = art.states,
       script = art.script.copy(),
-      _shapes = [for (final s in art.shapes) s.copy()];
+      _shapes = art.dressed().shapes,
+      _source = art.dresses ? art.copy() : null;
+
+  Drawing._worn(Drawing of, Art art)
+    : name = of.name,
+      width = of.width,
+      height = of.height,
+      moods = of.moods,
+      states = of.states,
+      script = of.script,
+      _shapes = art.shapes,
+      _source = null;
+
+  /// What it is dressed from, when it has colours or choices to offer.
+  final Art? _source;
+  final Map<String, Drawing> _worn = {};
+  static const _wardrobe = 24;
+
+  /// The same drawing with other [colors] and another outfit, by the names its
+  /// `color` and `choice` lines give them. The last few are kept, so it costs
+  /// nothing to ask again.
+  Drawing dressed({Map<String, Color> colors = const {}, Map<String, String> choices = const {}}) {
+    final source = _source;
+    if (source == null || colors.isEmpty && choices.isEmpty) return this;
+    final key = [for (final c in source.script.colors) colors[c.name]?.toARGB32(), for (final c in source.script.choices) choices[c.name]].join(' ');
+    final had = _worn.remove(key);
+    if (had == null && _worn.length >= _wardrobe) _worn.remove(_worn.keys.first)!.dispose();
+    return _worn[key] = had ?? Drawing._worn(this, source.dressed(colors: colors.map((k, v) => MapEntry(k, _hex(v))), choices: choices));
+  }
+
+  static String _hex(Color c) {
+    final s = c.toARGB32().toRadixString(16).padLeft(8, '0');
+    return s.substring(2) + (s.startsWith('ff') ? '' : s.substring(0, 2));
+  }
+
+  /// How a loose part hangs: see [armOf].
+  ({double x, double y}) _arm(Part p) => _arms[p.name] ??= armOf(_shapes, p);
+  final Map<String, ({double x, double y})> _arms = {};
+  late final Map<String, List<Part>> _chains = {for (final p in script.parts) p.name: script.chain(p.name)};
 
   final String name;
 
@@ -88,7 +128,8 @@ class Drawing {
   /// 0 open to 1 shut. [lids] says how open each eye is, as [StateRule.left]
   /// does; by default as the state wants. [poses] moves the parts.
   /// [border] is the white die-cut margin and [edge] the thin line round it.
-  /// [tint] recolours the dark parts, for icons.
+  /// [tint] recolours the dark parts, for icons. [bits] are the little things
+  /// that fly off it, and how long each has been going.
   void paint(
     Canvas canvas, {
     String? mood,
@@ -101,6 +142,7 @@ class Drawing {
     Color borderColor = const Color(0xFFFFFFFF),
     Color? edge = const Color(0xFFE2E2E8),
     Color? tint,
+    List<({Bits bits, double time, double alpha})> bits = const [],
   }) {
     border = (border * 4).round() / 4;
     final state = mood ?? script.start ?? 'calm', face = faceOf(state, moods, script);
@@ -114,22 +156,100 @@ class Drawing {
     _recorded[key] = layers;
     var eyes = 0;
     for (final l in layers) {
-      final pose = poses[l.part], at = pose == null ? null : script.part(l.part);
-      if (at != null) {
-        canvas
-          ..save()
-          ..translate(at.x + pose!.x, at.y + pose.y)
-          ..rotate(pose.turn)
-          ..scale(pose.size * pose.wide, pose.size * pose.tall)
-          ..translate(-at.x, -at.y);
-      }
+      final turn = _carry(canvas, l.part, poses);
       if (l.eye case final eye?) {
-        _eye(canvas, eye, gaze - (pose?.turn ?? 0), reach, m.min((eyes++).isEven ? lids.$1 : lids.$2, 1 - blink));
+        _eye(canvas, eye, gaze - (turn ?? 0), reach, m.min((eyes++).isEven ? lids.$1 : lids.$2, 1 - blink));
       } else {
         canvas.drawPicture(l.picture!);
       }
-      if (at != null) canvas.restore();
+      if (turn != null) canvas.restore();
     }
+    for (final (bits: b, :time, :alpha) in bits) {
+      final turn = _carry(canvas, b.on, poses);
+      _scatter(canvas, b, time, alpha);
+      if (turn != null) canvas.restore();
+    }
+  }
+
+  /// Moves the canvas along with [part] and all it sits on, and returns how far
+  /// that turned it. Null, and nothing to restore, when none of them moved.
+  double? _carry(Canvas canvas, String? part, Map<String, Pose> poses) {
+    if (part == null || poses.isEmpty) return null;
+    double? turn;
+    for (final at in _chains[part] ?? const <Part>[]) {
+      final pose = poses[at.name];
+      if (pose == null) continue;
+      if (turn == null) canvas.save();
+      turn = (turn ?? 0) + pose.turn;
+      canvas
+        ..translate(at.x + pose.x, at.y + pose.y)
+        ..rotate(pose.turn)
+        ..scale(pose.size * pose.wide, pose.size * pose.tall)
+        ..translate(-at.x, -at.y);
+    }
+    return turn;
+  }
+
+  /// Each kind of [Bits] as one small picture, drawn in a single call.
+  static final Map<BitKind, ui.Image> _sprites = {};
+  static const _sprite = 72.0;
+
+  static void _scatter(Canvas c, Bits b, double time, double alpha) {
+    final all = bitsAt(b.kind, time);
+    if (all.isEmpty || alpha <= 0) return;
+    final image = _sprites[b.kind] ??= () {
+      final looks = b.kind.looks, rec = ui.PictureRecorder(), to = Canvas(rec)..scale(_sprite / 100);
+      for (final (i, a) in looks.indexed) {
+        to
+          ..save()
+          ..translate(i * 100, 0);
+        Drawing(a).paint(to);
+        to.restore();
+      }
+      final p = rec.endRecording(), image = p.toImageSync((looks.length * _sprite).round(), _sprite.round());
+      p.dispose();
+      return image;
+    }();
+    c.drawAtlas(
+      image,
+      [
+        for (final o in all)
+          RSTransform.fromComponents(
+            rotation: o.turn * m.pi / 180,
+            scale: o.size * b.size / _sprite,
+            anchorX: _sprite / 2,
+            anchorY: _sprite / 2,
+            translateX: b.x + o.x * b.size,
+            translateY: b.y + o.y * b.size,
+          ),
+      ],
+      [for (final o in all) Rect.fromLTWH(o.look * _sprite, 0, _sprite, _sprite)],
+      [for (final o in all) Color.fromRGBO(255, 255, 255, unit(o.alpha * alpha))],
+      BlendMode.modulate,
+      null,
+      Paint()..filterQuality = FilterQuality.medium,
+    );
+  }
+
+  /// How far each loose part hangs back, given where [poses] and the whole body
+  /// put it. What it hangs from comes before it in [Script.chain].
+  double pullOn(Part part, Map<String, Pose> poses, {double lift = 0, double lean = 0}) {
+    var x = part.x, y = part.y, turn = 0.0;
+    final chain = _chains[part.name]!;
+    for (final at in chain.reversed.skip(1)) {
+      final p = poses[at.name];
+      if (p == null) continue;
+      final u = (x - at.x) * p.size * p.wide, v = (y - at.y) * p.size * p.tall, cos = m.cos(p.turn), sin = m.sin(p.turn);
+      x = at.x + p.x + u * cos - v * sin;
+      y = at.y + p.y + u * sin + v * cos;
+      turn += p.turn;
+    }
+    if (lean != 0) {
+      final u = x - width / 2, v = y - height, cos = m.cos(lean), sin = m.sin(lean);
+      x = width / 2 + u * cos - v * sin;
+      y = height + u * sin + v * cos;
+    }
+    return Swing.pull(_arm(part), x - part.x, y - lift - part.y, turn + lean);
   }
 
   static void _free(List<_Layer> layers) {
@@ -144,6 +264,10 @@ class Drawing {
   void dispose() {
     _recorded.values.forEach(_free);
     _recorded.clear();
+    for (final d in _worn.values) {
+      d.dispose();
+    }
+    _worn.clear();
   }
 
   List<_Layer> _record(String mood, double border, Color white, Color? edge, Color? tint) {

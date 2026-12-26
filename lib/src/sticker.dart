@@ -6,7 +6,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
-import 'package:wobbo_core/wobbo_core.dart' show Act, Script, Way;
+import 'package:wobbo_core/wobbo_core.dart' show Act, Bits, Script, Show, Swing, Way, restingTime;
 
 import 'drawing.dart';
 import 'motion.dart';
@@ -99,11 +99,103 @@ class StickerLife {
         p.since = clock.now;
       }
     }
-    _playing.isEmpty ? _lively.snap(yes ? 1 : 0) : _lively.to(yes ? 1 : 0);
+    _playing.isEmpty && _afloat.isEmpty && _script.follows.isEmpty && _script.swings.isEmpty ? _lively.snap(yes ? 1 : 0) : _lively.to(yes ? 1 : 0);
     _keepMoving();
   }
 
   String get state => _state;
+
+  /// Where the parts that follow the eyes are leaning, from -1 to 1.
+  late final Spring _aimX = Spring(clock, 0, response: .42, damping: .72), _aimY = Spring(clock, 0, response: .42, damping: .72);
+
+  void _aim() {
+    if (_script.follows.isEmpty) return;
+    final r = _reach.target, look = r == 0 ? _script.rule(_state).look : null, x = look?.x ?? m.cos(_gaze) * r, y = look?.y ?? m.sin(_gaze) * r;
+    if (_aimX.target != x) _aimX.to(x);
+    if (_aimY.target != y) _aimY.to(y);
+  }
+
+  /// Where each loose part would come to rest, on its way there.
+  final Map<String, Spring> _loose = {};
+
+  final List<_Afloat> _afloat = [];
+
+  /// What the app wants instead of the drawing's own colours, by their names.
+  Map<String, Color> get colors => _colors;
+  Map<String, Color> _colors = const {};
+  set colors(Map<String, Color> to) {
+    _colors = to;
+    _dressed = null;
+  }
+
+  /// The drawing it was last asked to paint, and that one dressed.
+  Drawing? _bare, _dressed;
+
+  final Map<String, String> _chosen = {};
+
+  /// Picks a look for one of the drawing's choices: `choose('hat', 'beret')`.
+  void choose(String choice, String option) {
+    assert(() {
+      final d = _of, known = d?.script.choice(choice);
+      if (d == null || known != null && known.options.contains(option) || !_warned.add('${d.name} $choice=$option')) return true;
+      final names = known?.options ?? [for (final c in d.script.choices) c.name], near = closest(known == null ? choice : option, names);
+      debugPrint(
+        'Wobbo: "${d.name}" has no ${known == null ? 'choice called "$choice"' : '$choice called "$option"'}.${near != null
+            ? ' Did you mean "$near"?'
+            : names.isEmpty
+            ? ''
+            : ' It has ${names.join(', ')}.'}',
+      );
+      return true;
+    }());
+    if (_chosen[choice] == option) return;
+    _chosen[choice] = option;
+    _dressed = null;
+    clock.wake();
+  }
+
+  /// What was picked for [choice], or its first look. Null when there is none.
+  String? chosen(String choice) {
+    final c = _script.choice(choice), now = _chosen[choice];
+    return c == null || c.options.contains(now) ? now : c.options.first;
+  }
+
+  /// The show that is on, and where it goes back to.
+  ({String name, String before})? _showing;
+
+  /// Plays one of the drawing's shows from the start, and then goes back to the
+  /// state it was in. Anything else that changes its state ends it. Returns
+  /// false when there is no such show.
+  bool show(String name) {
+    final s = _script.show(name);
+    if (s == null) {
+      assert(() {
+        final d = _of;
+        if (d == null || !_warned.add('${d.name} show $name')) return true;
+        final near = closest(name, [for (final s in d.script.shows) s.name]);
+        debugPrint('Wobbo: "${d.name}" has no show called "$name".${near == null ? '' : ' Did you mean "$near"?'}');
+        return true;
+      }());
+      return false;
+    }
+    _showing = (name: name, before: _showing?.before ?? _state);
+    _moment(s, 0);
+    return true;
+  }
+
+  /// The show that is on now, or null.
+  String? get showing => _showing?.name;
+
+  void _moment(Show s, int i) {
+    if (i == s.moments.length) return _enter(_showing!.before);
+    final now = s.moments[i];
+    _enter(now.state, during: true);
+    if (now.act case final act?) play(act);
+    final visit = _visit;
+    clock.after(now.seconds, () {
+      if (!_gone && visit == _visit) _moment(s, i + 1);
+    });
+  }
 
   /// Takes on a drawing's script, and begins in [state] or where the script says.
   void meet(Script script, [String? state]) {
@@ -121,7 +213,7 @@ class StickerLife {
 
   /// Goes to [state].
   void go(String state) {
-    if (state == _state) return;
+    if (state == _state && _showing == null) return;
     _check(state);
     _enter(state);
   }
@@ -135,6 +227,17 @@ class StickerLife {
   final Map<String, Spring> _inputs = {};
 
   void _follow() {
+    _hanging = [..._script.swings];
+    if (_hanging.length > 1) _hanging.sort((a, b) => _script.chain(a.part).length - _script.chain(b.part).length);
+    for (final a in _afloat) {
+      clock.remove(a.weight);
+    }
+    _afloat.clear();
+    _loose.removeWhere((name, spring) {
+      final gone = !_script.swings.any((s) => s.part == name);
+      if (gone) clock.remove(spring);
+      return gone;
+    });
     _inputs.removeWhere((name, spring) {
       final gone = _script.input(name) == null;
       if (gone) clock.remove(spring);
@@ -206,6 +309,7 @@ class StickerLife {
   bool fire(String event) {
     final answer = _script.answer(event, _state);
     if (answer == null) return false;
+    if (answer.show case final name?) return show(name);
     if (answer.to case final to?) _enter(_rest(to));
     if (answer.act case final act?) play(act);
     return true;
@@ -214,7 +318,8 @@ class StickerLife {
   /// Back to the start means back to what the inputs call for.
   String _rest(String to) => to == (_script.start ?? Mood.calm) ? home : to;
 
-  void _enter(String state, {bool first = false}) {
+  void _enter(String state, {bool first = false, bool during = false}) {
+    if (!during) _showing = null;
     final was = _state, visit = ++_visit, rule = _script.rule(state);
     _state = state;
     if (first) {
@@ -226,14 +331,24 @@ class StickerLife {
     }
     final now = _script.playing(state);
     for (final p in _playing) {
+      // A show begins each of its moves at the beginning.
+      if (during && p.weight.target == 0 && now.contains(p.name)) p.since = clock.now;
       p.weight.to(now.contains(p.name) ? 1 : 0);
     }
     for (final name in now) {
       if (_playing.any((p) => p.name == name)) continue;
       _playing.add(_Playing(name, clock.now, Spring(clock, first ? 1 : 0, response: .35, damping: 1)..to(1)));
     }
+    for (final a in _afloat) {
+      a.weight.to(a.bits.shows(state) ? 1 : 0);
+    }
+    for (final b in _script.bits) {
+      if (!b.shows(state) || _afloat.any((a) => a.bits == b && a.weight.target == 1)) continue;
+      _afloat.add(_Afloat(b, clock.now, Spring(clock, 1, response: .3, damping: 1)));
+    }
+    _aim();
     _keepMoving();
-    if (rule.then case final next?) {
+    if (rule.then case final next? when !during) {
       clock.after(rule.after, () {
         if (_gone || visit != _visit) return;
         _enter(_rest(next));
@@ -249,13 +364,18 @@ class StickerLife {
       if (over) clock.remove(p.weight);
       return over;
     });
-    clock.busy(this, !_gone && _seen && moves && !clock.reduceMotion && _playing.any((p) => _script.moves.any((t) => t.move == p.name)));
+    _afloat.removeWhere((a) {
+      final over = a.weight.settled && a.weight.x == 0;
+      if (over) clock.remove(a.weight);
+      return over;
+    });
+    clock.busy(this, !_gone && _seen && moves && !clock.reduceMotion && (_afloat.isNotEmpty || _playing.any((p) => _script.moves.any((t) => t.move == p.name))));
   }
 
-  Map<String, Pose> _poses() {
+  Map<String, Pose> _poses(Drawing d) {
     _keepMoving();
-    final still = _playing.isEmpty || _lively.x == 0 || clock.reduceMotion;
-    if (still && _script.ties.isEmpty) return const {};
+    final stiff = _lively.x == 0 || clock.reduceMotion, still = stiff || _playing.isEmpty, loose = !stiff && (_script.swings.isNotEmpty || _script.follows.isNotEmpty);
+    if (still && !loose && _script.ties.isEmpty) return const {};
     final sums = <String, List<double>>{};
     void add(String part, Way way, double v) {
       final sum = sums[part] ??= [0, 0, 0, 1, 1, 1];
@@ -271,10 +391,36 @@ class StickerLife {
         add(t.part, t.way, (t.at(clock.now - p.since) - t.rest) * p.weight.x * _lively.x);
       }
     }
-    return {
+    if (!stiff) {
+      for (final f in _script.follows) {
+        add(f.part, Way.x, f.x * _aimX.x * _lively.x);
+        add(f.part, Way.y, f.y * _aimY.x * _lively.x);
+      }
+    }
+    final poses = {
       for (final MapEntry(:key, value: v) in sums.entries) key: Pose(turn: v[0] * m.pi / 180, x: v[1], y: v[2], size: m.max(0, v[3]), wide: m.max(0, v[4]), tall: m.max(0, v[5])),
     };
+    if (loose && _script.swings.isNotEmpty) {
+      // From the bottom up: a tassel hangs from a hat that may swing too.
+      for (final s in _hanging) {
+        final part = _script.part(s.part);
+        if (part == null) continue;
+        final pull = d.pullOn(part, poses, lift: hop.x * .28 * d.height, lean: tilt.x);
+        final spring = _loose[s.part] ??= Spring(clock, pull, response: Swing.response, damping: Swing.damping);
+        if (spring.target != pull) spring.to(pull);
+        final was = poses[s.part] ?? const Pose();
+        poses[s.part] = Pose(turn: was.turn + s.angle(pull - spring.x) * _lively.x * m.pi / 180, x: was.x, y: was.y, size: was.size, wide: was.wide, tall: was.tall);
+      }
+    }
+    return poses;
   }
+
+  List<Swing> _hanging = const [];
+
+  List<({Bits bits, double time, double alpha})> _flying() => [
+    if (_afloat.isNotEmpty && _lively.x > 0)
+      for (final a in _afloat) (bits: a.bits, time: clock.reduceMotion ? restingTime(a.bits.kind) : clock.now - a.since, alpha: a.weight.x * _lively.x),
+  ];
 
   void _blinkLater() {
     _blinkDue = false;
@@ -296,9 +442,13 @@ class StickerLife {
 
   /// Looks towards [at], both in the same coordinates. Null looks ahead again.
   void look(Offset? at, [Offset from = Offset.zero]) {
-    if (at == null) return _reach.to(0);
+    if (at == null) {
+      _reach.to(0);
+      return _aim();
+    }
     _gaze = (at - from).direction;
     _reach.to(m.min(1, (at - from).distance / 120));
+    _aim();
   }
 
   /// Hops and looks happy for a while.
@@ -344,13 +494,35 @@ class StickerLife {
   void dispose() {
     _gone = true;
     clock.busy(this, false);
-    [hop, tilt, _lively, _spin, _flip, _grow, _squash, shut, _blink, _reach, _left, _right, ..._inputs.values, for (final p in _playing) p.weight].forEach(clock.remove);
+    [
+      hop,
+      tilt,
+      _lively,
+      _spin,
+      _flip,
+      _grow,
+      _squash,
+      shut,
+      _blink,
+      _reach,
+      _aimX,
+      _aimY,
+      _left,
+      _right,
+      ..._inputs.values,
+      ..._loose.values,
+      for (final a in _afloat) a.weight,
+      for (final p in _playing) p.weight,
+    ].forEach(clock.remove);
   }
 
   /// Paints [d] filling [size], standing on the bottom edge. [mood] wins over
   /// the state it is in.
   void paint(Canvas c, Size size, Drawing d, {String? mood, double border = 0, Color borderColor = const Color(0xFFFFFFFF), Color? edge = const Color(0xFFE2E2E8), Color? tint}) {
     if (size.isEmpty) return;
+    if (!identical(d, _bare)) _dressed = null;
+    _bare = d;
+    d = _dressed ??= d.dressed(colors: _colors, choices: _chosen);
     final h = hop.x, k = size.width / d.width;
     c
       ..save()
@@ -369,7 +541,8 @@ class StickerLife {
       gaze: look == null ? _gaze : m.atan2(look.y, look.x),
       reach: look == null ? _reach.x : m.min(1, Offset(look.x, look.y).distance),
       lids: cheering ? (1, 1) : (mood == null ? (_left.x, _right.x) : null),
-      poses: _poses(),
+      poses: _poses(d),
+      bits: _flying(),
       blink: unit(m.max(_blink.x, shut.x)),
       border: border / k,
       borderColor: borderColor,
@@ -378,6 +551,13 @@ class StickerLife {
     );
     c.restore();
   }
+}
+
+class _Afloat {
+  _Afloat(this.bits, this.since, this.weight);
+  final Bits bits;
+  final double since;
+  final Spring weight;
 }
 
 class _Playing {
@@ -421,6 +601,21 @@ class StickerController {
 
   /// What an input is set to, or null when there is none of that name.
   double? value(String input) => _life?.value(input);
+
+  /// Picks a look for one of the drawing's choices: `choose('hat', 'beret')`.
+  /// Its `choice` lines say which there are. A sticker's own `choices` do the
+  /// same.
+  void choose(String choice, String option) => _life?.choose(choice, option);
+
+  /// What was picked for a choice, or null when there is none of that name.
+  String? chosen(String choice) => _life?.chosen(choice);
+
+  /// Plays one of the drawing's `show` lines, a little play of a few seconds,
+  /// and then goes back to where it was. Returns false when there is none.
+  bool show(String name) => _life?.show(name) ?? false;
+
+  /// The show that is on, or null.
+  String? get showing => _life?.showing;
 
   /// Tells the drawing that something happened. Its `on` lines say what then.
   /// Returns false when none of them listens for it.
@@ -489,6 +684,8 @@ class Sticker extends StatefulWidget {
     this.size = 96,
     this.mood,
     this.inputs = const {},
+    this.colors = const {},
+    this.choices = const {},
     this.border,
     this.borderColor = const Color(0xFFFFFFFF),
     this.edge = const Color(0xFFE2E2E8),
@@ -509,6 +706,8 @@ class Sticker extends StatefulWidget {
     this.size = 96,
     this.mood,
     this.inputs = const {},
+    this.colors = const {},
+    this.choices = const {},
     this.border,
     this.borderColor = const Color(0xFFFFFFFF),
     this.edge = const Color(0xFFE2E2E8),
@@ -538,6 +737,14 @@ class Sticker extends StatefulWidget {
   /// Numbers for the drawing to follow, like `{'charge': 40}` for the battery.
   /// See `input` in FORMAT.md. Change one and it goes there on a spring.
   final Map<String, num> inputs;
+
+  /// Other colours for those the drawing names, like `{'fur': Colors.teal}`.
+  /// Shades made from one go along with it. See `color` in FORMAT.md.
+  final Map<String, Color> colors;
+
+  /// What it wears or holds, like `{'hat': 'beret'}`, whatever its state. See
+  /// `choice` in FORMAT.md.
+  final Map<String, String> choices;
 
   /// The white die-cut margin; 0 for none. By default it grows with [size].
   final double? border;
@@ -577,6 +784,7 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
   Drawing? _known;
 
   StickerLife _born() => StickerLife(clock, blinks: widget.blinks)
+    ..colors = widget.colors
     ..moves = widget.moves
     ..onState = (s) {
       if (_told) return;
@@ -597,6 +805,9 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
     if (_known?.name != d.name) {
       _life._check(widget.mood);
       _life._values.clear();
+      _life._chosen.clear();
+      _life._dressed = null;
+      widget.choices.forEach(_life.choose);
       for (final MapEntry(:key, :value) in widget.inputs.entries) {
         _life._values[key] = value.toDouble();
         if (d.script.input(key) == null) _life._checkInput(key, d.script);
@@ -621,12 +832,16 @@ class _StickerState extends State<Sticker> with SingleTickerProviderStateMixin, 
   void didUpdateWidget(Sticker old) {
     super.didUpdateWidget(old);
     _life
+      ..colors = widget.colors
       ..blinks = widget.blinks
       ..moves = widget.moves;
     _meet();
     _building = true;
     for (final MapEntry(:key, :value) in widget.inputs.entries) {
       if (old.inputs[key] != value) _life.set(key, value);
+    }
+    for (final MapEntry(:key, :value) in widget.choices.entries) {
+      if (old.choices[key] != value) _life.choose(key, value);
     }
     _building = false;
     if (old.mood != widget.mood) {

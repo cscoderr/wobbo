@@ -10,6 +10,8 @@ Draw your own stickers in the browser with [Wobbo Studio](https://wobbostudio.se
 
 - 239 built-in stickers: people, animals, food, objects, status, crypto, games, learning and Christmas
 - Moods, custom states and triggers, controlled from code or from the sticker file
+- Heads that turn to look, and ears and tails that swing after them
+- Outfits, colours of your own, and little shows with hearts, notes and confetti
 - Stickers that follow your app's numbers, such as a charge or a rating
 - Ready-made components: tours, dialogs, recaps, banners, sheets, a password field, animated amounts
 - 3D buttons with a sticker on them, to tap, hold, slide or toss
@@ -57,6 +59,8 @@ Sticker('padlock', size: 120, mood: Mood.asleep, onTap: unlock)
 | `size` | Width. The height follows the drawing | `96` |
 | `mood` | State to show | Set by the drawing |
 | `inputs` | Numbers for the drawing to follow, such as `{'charge': 40}` | |
+| `colors` | Your own values for the drawing's named colours, such as `{'fur': Colors.pink}` | |
+| `choices` | What it wears, such as `{'hat': 'beret'}` | |
 | `controller` | A `StickerController` | |
 | `onTap` | Called on tap, after a hop | |
 | `onState` | Called when the sticker changes state by itself, on a tap or through its controller | |
@@ -89,6 +93,17 @@ controller.set('charge', 40);                    // the same, from a controller
 ```
 
 It moves to each new value on a spring. Your own stickers can do this too, with three lines of text: see [Numbers from your app](FORMAT.md#numbers-from-your-app).
+
+### Outfits, colours and shows
+
+```dart
+Sticker('fox', colors: {'fur': Colors.pink}, choices: {'hat': 'beret', 'glasses': 'round'})
+
+fox.choose('hat', 'party');   // the same, from a controller
+dj.show('drop');              // builds, waits, drops: several states in a row
+```
+
+`fox` has hats, glasses and fur to change, `penguin` a coat and a scarf, and `dj` a show. The names are in the sticker's file, so yours can have any: see [FORMAT.md](FORMAT.md).
 
 ### Follow the pointer
 
@@ -246,7 +261,7 @@ The [wobbo_cli](https://pub.dev/packages/wobbo_cli) package starts a sticker for
 
 ```sh
 dart pub global activate wobbo_cli
-wobbo new my_goat
+wobbo new my_goat                    # or --from drawing.svg
 wobbo preview assets/my_goat.sticker
 wobbo check
 ```
@@ -259,6 +274,8 @@ The [wobbo-stickers](https://github.com/cscoderr/skills#wobbo-stickers) skill te
 /plugin marketplace add cscoderr/skills
 /plugin install wobbo-stickers@cscoderr
 ```
+
+For any other agent, `wobbo init` writes a short guide into your project.
 
 Then ask: *"Make a cactus sticker that droops as its water runs out."*
 

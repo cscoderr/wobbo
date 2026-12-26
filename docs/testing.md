@@ -13,6 +13,7 @@ flutter test                              # the package
 | `cli/test/cli_test.dart` | Every command, the PNG painter, the preview server |
 | `test/drawing_test.dart` | Every drawing in `assets/` can be read, and no name is used twice |
 | `test/widgets_test.dart` | Stickers and most parts |
+| `core/test/alive_test.dart`, `test/alive_test.dart` | Parts that follow, swing and sit on others, colours, outfits, shows, bits, SVG files and advice |
 | `test/inputs_test.dart` | Numbers from the app: parts that follow, states they call for |
 | `test/performance_test.dart` | A moving frame of every part stays cheap. A new part gets a line here |
 | `test/speed_test.dart` | Stickers rest when nobody can see them, and come back |
