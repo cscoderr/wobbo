@@ -325,12 +325,13 @@ class Art {
           'colour' => script.colors.any((c) => c.name == name),
           _ => script.moves.any((m) => m.move == name),
         };
-        if (!known)
+        if (!known) {
           throw StickerFormatException(
             where,
             text,
             what == 'colour' ? '"$name" is not a colour; write RRGGBB, or name it first: color $name RRGGBB' : 'there is no $what called "$name"',
           );
+        }
       }
       wanted.clear();
     }
