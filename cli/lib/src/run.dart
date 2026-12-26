@@ -12,10 +12,11 @@ import 'picture.dart';
 import 'pose.dart';
 import 'preview.dart';
 import 'sheet.dart';
+import 'skill.dart';
 import 'starter.dart';
 import 'stock.dart';
 
-const version = '0.1.0';
+const version = '0.2.0';
 
 /// Runs one command in [folder] and returns the exit code: 0 when all is well,
 /// 1 when something is wrong, 64 when the command itself is.
@@ -31,7 +32,8 @@ Future<int> runWobbo(List<String> args, {String? folder, StringSink? out, String
     ..addCommand(_Check(desk))
     ..addCommand(_Preview(desk))
     ..addCommand(_Export(desk))
-    ..addCommand(_Sheet(desk));
+    ..addCommand(_Sheet(desk))
+    ..addCommand(_Init(desk));
   try {
     final asked = runner.parse(args);
     if (asked.flag('version')) {
@@ -200,7 +202,9 @@ abstract class _Making extends _Command {
 }
 
 class _New extends _Making {
-  _New(super.desk);
+  _New(super.desk) {
+    argParser.addOption('from', valueHelp: 'drawing.svg', help: 'Begin with an SVG, as Figma or Illustrator save it. Its named groups become parts.');
+  }
   @override
   String get name => 'new';
   @override
@@ -210,7 +214,24 @@ class _New extends _Making {
   @override
   int run() {
     if (rest.length != 1) usageException('Give the sticker a name.');
-    return make(rest.single, starter(rest.single));
+    final from = argResults!.option('from'), name = rest.single;
+    if (from == null) return make(name, starter(name));
+    final file = File(desk.at(from));
+    if (!file.existsSync()) throw Trouble('There is no file ${desk.near(file.path)}');
+    final ({Art art, List<String> notes}) got;
+    try {
+      got = artFromSvg(file.readAsStringSync(), name: name);
+    } on FormatException catch (e) {
+      throw Trouble('$from: ${e.message}');
+    }
+    final done = make(name, got.art.write()), parts = got.art.script.parts;
+    desk.say(
+      '${got.art.shapes.length} shapes${parts.isEmpty ? '. Name a group in your drawing app and it becomes a part that can move' : ', and these parts: ${parts.map((p) => p.name).join(', ')}'}',
+    );
+    for (final n in got.notes) {
+      desk.say('Note: $n');
+    }
+    return done;
   }
 }
 
@@ -316,6 +337,7 @@ class _Export extends _Command {
       ..addOption('out', abbr: 'o', valueHelp: 'file', help: 'A .png or .svg file.', defaultsTo: '<name>.png')
       ..addOption('name', abbr: 'n', help: 'Which sticker, in a file with several.')
       ..addOption('mood', abbr: 'm', help: 'Such as happy, or a state of its own.')
+      ..addMultiOption('wear', valueHelp: 'choice=look', help: 'Pick a look for one of its choices, such as hat=beret.')
       ..addMultiOption('set', valueHelp: 'input=number', help: 'Set a number it follows, such as charge=40.')
       ..addOption('at', defaultsTo: '0', valueHelp: 'seconds', help: 'How far into its moves.')
       ..addOption('size', abbr: 's', defaultsTo: '512', help: 'Width of the PNG in pixels.')
@@ -348,10 +370,21 @@ class _Export extends _Command {
       }
       inputs[name] = v;
     }
+    final choices = <String, String>{};
+    for (final s in argResults!.multiOption('wear')) {
+      final [name, ...look] = s.split('=');
+      final choice = art.script.choice(name);
+      if (choice == null || !choice.options.contains(look.join('='))) {
+        throw Trouble(
+          '"${art.name}" cannot wear "$s".${art.script.choices.isEmpty ? ' It has no choices.' : ' It has ${art.script.choices.map((c) => '${c.name}=${c.options.join('|')}').join(', ')}.'}',
+        );
+      }
+      choices[name] = look.join('=');
+    }
     if (mood != null && mood != 'calm' && !art.states.contains(mood)) throw Trouble('"${art.name}" has no state called "$mood". It has ${{'calm', ...art.states}.join(', ')}.');
     final back = argResults!.option('background'), ground = back == null ? null : int.tryParse(back.replaceFirst('#', ''), radix: 16);
     if (back != null && (ground == null || back.replaceFirst('#', '').length != 6)) usageException('Write --background as RRGGBB, like 1b1b20.');
-    final posed = pose(art, mood: mood, inputs: inputs, at: at), svg = posed.art.toSvg(mood: posed.mood, border: border), file = File(desk.at(path));
+    final posed = pose(art, mood: mood, inputs: inputs, choices: choices, at: at), svg = posed.art.toSvg(mood: posed.mood, border: border), file = File(desk.at(path));
     switch (p.extension(path)) {
       case '.svg':
         file
@@ -397,6 +430,49 @@ class _Sheet extends _Command {
     for (final row in rows) {
       desk.say('  $row');
     }
+    return 0;
+  }
+}
+
+class _Init extends _Command {
+  _Init(super.desk) {
+    argParser.addFlag('force', abbr: 'f', negatable: false, help: 'Replace a guide that was changed.');
+  }
+  @override
+  String get name => 'init';
+  @override
+  String get description => 'Teach the coding agents in this project to draw and animate stickers.';
+  @override
+  String get invocation => 'wobbo init';
+  @override
+  int run() {
+    if (rest.isNotEmpty) usageException('It needs no names.');
+    var kept = false;
+    for (final home in const ['.claude', '.agents']) {
+      for (final MapEntry(key: name, value: text) in skillFiles.entries) {
+        final file = File(desk.at(p.join(home, 'skills', 'wobbo', name))), was = file.existsSync() ? file.readAsStringSync() : null;
+        if (was != null && was != text && !argResults!.flag('force')) {
+          kept = true;
+          desk.say('Kept ${desk.near(file.path)}, which is different');
+          continue;
+        }
+        file
+          ..parent.createSync(recursive: true)
+          ..writeAsStringSync(text);
+        if (was != text) desk.say('Wrote ${desk.near(file.path)}');
+      }
+    }
+    final agents = File(desk.at('AGENTS.md')), was = agents.existsSync() ? agents.readAsStringSync() : '';
+    if (!was.contains('skills/wobbo')) {
+      agents.writeAsStringSync('${was.isEmpty ? '' : '${was.trimRight()}\n\n'}$skillPointer');
+      desk.say('${was.isEmpty ? 'Wrote' : 'Added a line to'} AGENTS.md');
+    }
+    if (kept) desk.say('To replace those: wobbo init --force');
+    desk
+      ..say('')
+      ..say('Now ask your agent, for example:')
+      ..say('  Make a sticker for our plant app: a small round dragon with a seedling. Happy when a')
+      ..say('  task is done, asleep at night. Put it on the empty page.');
     return 0;
   }
 }

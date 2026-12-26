@@ -184,6 +184,64 @@ void main() {
     expect(news.current['remarks'], [startsWith('Line 2: ')]);
   });
 
+  test('new begins with an SVG when it is given one', () async {
+    file(
+      'pip.svg',
+    ).writeAsStringSync('<svg viewBox="0 0 90 90"><g id="arm"><rect width="20" height="60" fill="#f00"/></g><circle cx="60" cy="50" r="30" fill="#0f0"/><text>x</text></svg>');
+    expect(await run('new pip --from pip.svg'), 0);
+    final art = Art.parse(file('assets/pip.sticker').readAsStringSync()).single;
+    expect([art.shapes.length, art.script.parts.single.name], [2, 'arm']);
+    expect('$out', allOf(contains('these parts: arm'), contains('Note: texts were left out')));
+    expect(await run('new pop --from nothing.svg'), 1);
+    file('empty.svg').writeAsStringSync('<svg/>');
+    expect(await run('new pop --from empty.svg'), 1);
+    expect('$err', contains('no shapes'));
+  });
+
+  test('init teaches agents, once, and keeps what somebody changed', () async {
+    file('AGENTS.md').writeAsStringSync('# Mine\n');
+    expect(await run('init'), 0);
+    expect(file('AGENTS.md').readAsStringSync(), allOf(startsWith('# Mine\n\n## Stickers'), contains('.agents/skills/wobbo')));
+    final skill = file('.claude/skills/wobbo/SKILL.md').readAsStringSync(), format = file('.agents/skills/wobbo/format.md').readAsStringSync();
+    expect(skill, startsWith('---\nname: wobbo\n'));
+    expect(format, allOf(contains('swing PART DEGREES'), isNot(contains('Reply with the drawing only'))));
+    file('.claude/skills/wobbo/SKILL.md').writeAsStringSync('mine');
+    final once = file('AGENTS.md').readAsStringSync();
+    expect(await run('init'), 0);
+    expect([file('AGENTS.md').readAsStringSync(), file('.claude/skills/wobbo/SKILL.md').readAsStringSync()], [once, 'mine']);
+    expect(await run('init --force'), 0);
+    expect(file('.claude/skills/wobbo/SKILL.md').readAsStringSync(), skill);
+  });
+
+  test('a pose takes along what sits on a part, and wears what was chosen', () async {
+    final art = Art.parse(
+      '@a\nchoice hat none cap\npart arm 100,100\npart hand 200,100 on arm\n~hand f ff0000 E 200,100 5 5 0\n?hat=cap f 00ff00 E 9,9 1 1 0\nfollow arm 10 0\nmove m 1 arm turn 0 90 0\nbits zzz 10,10 9 asleep\n',
+    ).single;
+    Outline hand(({Art art, String mood}) p) => p.art.shapes.first.outline;
+    expect([hand(pose(art, at: .5)).x.round(), hand(pose(art, at: .5)).y.round()], [100, 200]);
+    expect(hand(pose(art, look: (x: 1, y: 0))).x, 210);
+    expect(
+      [
+        pose(art).art.shapes.length,
+        pose(art, choices: {'hat': 'cap'}).art.shapes.length,
+      ],
+      [1, 2],
+    );
+    expect(pose(art, mood: 'asleep').art.shapes.length, greaterThan(1));
+    file('a.sticker').writeAsStringSync(art.write());
+    expect(await run('sheet a.sticker'), 0);
+    expect('$out', allOf(contains('looking left'), contains('hat: none, cap')));
+    expect(await run('export a.sticker --wear hat=cap'), 0);
+    expect(await run('export a.sticker --wear hat=crown'), 1);
+    expect('$err', contains('hat=none|cap'));
+  });
+
+  test('check gives advice about movement', () async {
+    file('a.sticker').writeAsStringSync('@a\npart arm 1,1\n~arm f ff0000 E 150,150 9 9 0\nmove wave 2 arm turn 0 10\nshow go dance 1\n');
+    expect(await run('check'), 0);
+    expect('$out', allOf(contains('a.sticker:4: warning: it ends at 10'), contains('1 warning')));
+  });
+
   test('help, the version and wrong commands', () async {
     expect(await run('--version'), 0);
     expect('$out', 'wobbo ${RegExp(r'version: (\S+)').firstMatch(File('pubspec.yaml').readAsStringSync())![1]}\n');

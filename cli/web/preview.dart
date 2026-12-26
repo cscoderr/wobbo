@@ -65,6 +65,27 @@ void main() {
     fill('events', [
       for (final e in {'tap', for (final t in art.script.triggers) t.event}) button(e, () => all((l) => l.fire(e))),
     ]);
+    fill('shows', [for (final s in art.script.shows) button(s.name, () => all((l) => l.perform(s.name)))]);
+    fill('choices', [
+      for (final c in art.script.choices)
+        () {
+          final box = HTMLDivElement()
+            ..className = 'chips'
+            ..setAttribute('role', 'group')
+            ..setAttribute('aria-label', c.name)
+            ..append(document.createElement('span')..textContent = c.name);
+          for (final o in c.options) {
+            final b = button(o, () {
+              all((l) => l.choose(c.name, o));
+              for (var i = 1; i < box.children.length; i++) {
+                box.children.item(i)!.setAttribute('aria-pressed', '${box.children.item(i)!.textContent == o}');
+              }
+            });
+            box.append(b..setAttribute('aria-pressed', '${o == (lives.first.chosen(c.name) ?? c.options.first)}'));
+          }
+          return box;
+        }(),
+    ]);
     fill('acts', [for (final a in Act.values) button(a.name, () => all((l) => l.play(a)))]);
     fill('inputs', [
       for (final i in art.script.inputs)

@@ -21,7 +21,9 @@ canvas{display:block;width:100%}
 #panel{flex:0 1 340px;padding:20px;border-left:1px solid var(--line)}
 section{margin-bottom:22px}
 h2{font-size:13px;font-weight:600;color:var(--soft);margin:0 0 8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chips+.chips{margin-top:8px}
+.chips span{margin-right:4px}
 button{font:inherit;color:inherit;background:var(--chip);border:0;border-radius:99px;padding:6px 13px;cursor:pointer}
 button:hover{box-shadow:inset 0 0 0 1.5px var(--line)}
 button[aria-pressed=true]{background:var(--brand);color:var(--ground)}
@@ -46,6 +48,8 @@ output{min-width:3ch;text-align:right;font-variant-numeric:tabular-nums}
 <section><h2>Stickers in this file</h2><div class="chips" id="names"></div></section>
 <section><h2>Mood</h2><div class="chips" id="states"></div></section>
 <section><h2>Numbers</h2><div id="inputs"></div></section>
+<section><h2>Outfit</h2><div id="choices"></div></section>
+<section><h2>Shows</h2><div class="chips" id="shows"></div></section>
 <section><h2>Events</h2><div class="chips" id="events"></div></section>
 <section><h2>Tricks</h2><div class="chips" id="acts"></div></section>
 </div>

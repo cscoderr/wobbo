@@ -46,12 +46,19 @@ class Spring {
   }
 }
 
+class _Fly {
+  _Fly(this.bits, this.since) : weight = Spring(1, .3, 1);
+  final Bits bits;
+  final double since;
+  final Spring weight;
+}
+
 typedef _Pose = ({double turn, double x, double y, double wide, double tall});
 
 class _Play {
   _Play(this.move, this.since, double weight) : weight = Spring(weight, .35, 1)..target = 1;
   final String move;
-  final double since;
+  double since;
   final Spring weight;
 }
 
@@ -101,12 +108,39 @@ class Life {
   final _paths = <Shape, Path2D>{};
   final _hop = Spring(0, .36, .42), _tilt = Spring(0, .3, .3), _spin = Spring(0, .8, .72), _flip = Spring(0, .8, .8);
   final _grow = Spring(0, .45, .35), _squash = Spring(0, .36, .3), _blink = Spring(0, .11, 1), _reach = Spring(0, .3, .85);
+  final _aimX = Spring(0, .42, .72), _aimY = Spring(0, .42, .72);
   final _left = Spring(1, .18, .8), _right = Spring(1, .18, .8);
-  late final _springs = [_hop, _tilt, _spin, _flip, _grow, _squash, _blink, _reach, _left, _right];
+  late final _springs = [_hop, _tilt, _spin, _flip, _grow, _squash, _blink, _reach, _aimX, _aimY, _left, _right];
+
+  /// What it was given, before it put on what was chosen.
+  late Art _bare = _art;
+  final _chosen = <String, String>{};
+  final _loose = <String, Spring>{};
+  final _arms = <String, Spot>{};
+  final _afloat = <_Fly>[];
+
+  void _dress() {
+    _art = _bare.dressed(choices: _chosen);
+    _paths.clear();
+    _arms.clear();
+    _dirty = true;
+  }
+
+  String? chosen(String choice) => _chosen[choice];
+
+  /// Picks a look for one of the drawing's choices.
+  void choose(String choice, String option) {
+    _chosen[choice] = option;
+    _dress();
+    wake();
+  }
 
   void show(Art art) {
-    _art = art;
-    _paths.clear();
+    _bare = art;
+    _chosen.removeWhere((k, v) => !(art.script.choice(k)?.options.contains(v) ?? false));
+    _dress();
+    _loose.clear();
+    _afloat.clear();
     _playing.clear();
     _values.clear();
     _inputs
@@ -142,17 +176,47 @@ class Life {
   }
 
   void go(String to) {
-    if (to != state) _enter(to);
+    if (to != state || _before != null) _enter(to);
+  }
+
+  /// Where a show goes back to, while one is on.
+  String? _before;
+
+  void perform(String name) {
+    final show = _art.script.show(name);
+    if (show == null) return;
+    final before = _before ?? state;
+    void moment(int i) {
+      if (i == show.moments.length) return _enter(before);
+      _before = before;
+      final now = show.moments[i];
+      _enter(now.state, during: true);
+      if (now.act case final act?) play(act);
+      final visit = _visit;
+      _after(now.seconds, () {
+        if (visit == _visit) moment(i + 1);
+      });
+    }
+
+    moment(0);
+  }
+
+  void _aim() {
+    final r = _reach.target, look = r == 0 ? _art.script.rule(state).look : null;
+    _aimX.target = look?.x ?? m.cos(_gaze) * r;
+    _aimY.target = look?.y ?? m.sin(_gaze) * r;
   }
 
   void fire(String event) {
     final t = _art.script.answer(event, state);
     if (t == null) return event == 'tap' ? play(Act.hop) : null;
+    if (t.show case final name?) return perform(name);
     if (t.to case final to?) _enter(_rest(to));
     if (t.act case final act?) play(act);
   }
 
-  void _enter(String to, {bool first = false}) {
+  void _enter(String to, {bool first = false, bool during = false}) {
+    if (!during) _before = null;
     final visit = ++_visit, rule = _art.script.rule(to);
     state = to;
     _left.target = rule.left ?? 1;
@@ -161,14 +225,30 @@ class Life {
       _left.x = _left.target;
       _right.x = _right.target;
     }
-    final on = _art.script.playing(to);
+    final on = _art.script.playing(to),
+        was = {
+          for (final p in _playing)
+            if (p.weight.target == 1) p.move,
+        };
     for (final p in _playing) {
       p.weight.target = on.contains(p.move) ? 1 : 0;
     }
     for (final move in on) {
-      if (!_playing.any((p) => p.move == move)) _playing.add(_Play(move, now, first ? 1 : 0));
+      if (_playing.where((p) => p.move == move).firstOrNull case final p?) {
+        // A show begins each of its moves at the beginning.
+        if (during && !was.contains(move)) p.since = now;
+      } else {
+        _playing.add(_Play(move, now, first ? 1 : 0));
+      }
     }
-    if (rule.then case final next?) {
+    for (final a in _afloat) {
+      a.weight.target = a.bits.shows(to) ? 1 : 0;
+    }
+    for (final b in _art.script.bits) {
+      if (b.shows(to) && !_afloat.any((a) => a.bits == b && a.weight.target == 1)) _afloat.add(_Fly(b, now));
+    }
+    _aim();
+    if (rule.then case final next? when !during) {
       _after(rule.after, () {
         if (visit != _visit) return;
         _enter(_rest(next));
@@ -203,10 +283,14 @@ class Life {
     final r = canvas.getBoundingClientRect(), dx = x - r.left - r.width / 2, dy = y - r.top - r.height * .45;
     _gaze = m.atan2(dy, dx);
     _reach.target = m.min(1, m.sqrt(dx * dx + dy * dy) / 120);
+    _aim();
     _dirty = true;
   }
 
-  void lookAhead() => _reach.target = 0;
+  void lookAhead() {
+    _reach.target = 0;
+    _aim();
+  }
 
   static void _after(double seconds, void Function() then) => window.setTimeout(then.toJS, (seconds * 1000).round().toJS);
 
@@ -220,17 +304,18 @@ class Life {
     _blinkLater();
   });
 
-  bool get _moving => !calm && _playing.isNotEmpty;
+  bool get _moving => !calm && (_playing.isNotEmpty || _afloat.isNotEmpty);
 
   /// Whether it wants another frame.
   bool _step(double dt) {
     var busy = false;
-    for (final s in [..._springs, ..._inputs.values, for (final p in _playing) p.weight]) {
+    for (final s in [..._springs, ..._inputs.values, ..._loose.values, for (final a in _afloat) a.weight, for (final p in _playing) p.weight]) {
       if (s.settled) continue;
       s.step(dt);
       busy = true;
     }
     _playing.removeWhere((p) => p.weight.settled && p.weight.x == 0);
+    _afloat.removeWhere((a) => a.weight.settled && a.weight.x == 0);
     if (busy || _dirty || _moving) _paint();
     _dirty = false;
     return busy || _moving;
@@ -256,6 +341,30 @@ class Life {
       for (final t in _art.script.moves) {
         if (t.move == p.move) add(t.part, t.way, (t.at(now - p.since) - t.rest) * p.weight.x);
       }
+    }
+    if (calm) return to;
+    for (final f in _art.script.follows) {
+      add(f.part, Way.x, f.x * _aimX.x);
+      add(f.part, Way.y, f.y * _aimY.x);
+    }
+    final script = _art.script, hanging = [...script.swings]..sort((a, b) => script.chain(a.part).length - script.chain(b.part).length);
+    for (final s in hanging) {
+      final part = script.part(s.part)!, arm = _arms[s.part] ??= armOf(_art.shapes, part), lean = _tilt.x;
+      var x = part.x, y = part.y, turn = lean;
+      for (final at in script.chain(s.part).reversed.skip(1)) {
+        final p = to[at.name];
+        if (p == null) continue;
+        final u = (x - at.x) * p.wide, v = (y - at.y) * p.tall, cos = m.cos(p.turn), sin = m.sin(p.turn);
+        x = at.x + p.x + u * cos - v * sin;
+        y = at.y + p.y + u * sin + v * cos;
+        turn += p.turn;
+      }
+      final u = x - _art.width / 2, v = y - _art.height;
+      x = _art.width / 2 + u * m.cos(lean) - v * m.sin(lean);
+      y = _art.height + u * m.sin(lean) + v * m.cos(lean) - _hop.x * .28 * _art.height;
+      final pull = Swing.pull(arm, x - part.x, y - part.y, turn), spring = _loose[s.part] ??= Spring(pull, Swing.response, Swing.damping);
+      spring.target = pull;
+      add(s.part, Way.turn, s.angle(pull - spring.x));
     }
     return to;
   }
@@ -286,15 +395,20 @@ class Life {
       ..translate(-aw / 2, -ah / 2);
 
     void posed(String? part, void Function(double turn) draw) {
-      final at = _art.script.part(part), p = poses[part];
-      if (at == null || p == null) return draw(0);
-      c
-        ..save()
-        ..translate(at.x + p.x, at.y + p.y)
-        ..rotate(p.turn)
-        ..scale(p.wide, p.tall)
-        ..translate(-at.x, -at.y);
-      draw(p.turn);
+      if (part == null || poses.isEmpty) return draw(0);
+      var turn = 0.0;
+      c.save();
+      for (final at in _art.script.chain(part)) {
+        final p = poses[at.name];
+        if (p == null) continue;
+        turn += p.turn;
+        c
+          ..translate(at.x + p.x, at.y + p.y)
+          ..rotate(p.turn)
+          ..scale(p.wide, p.tall)
+          ..translate(-at.x, -at.y);
+      }
+      draw(turn);
       c.restore();
     }
 
@@ -347,6 +461,22 @@ class Life {
       posed(s.part, (turn) {
         if (s.kind != ShapeKind.eye) return draw(s);
         _eye(c, s, gaze - turn, reach, m.min((eyes++).isEven ? _left.x : _right.x, 1 - _blink.x));
+      });
+    }
+    for (final a in _afloat) {
+      final b = a.bits;
+      posed(b.on, (_) {
+        for (final o in bitsAt(b.kind, calm ? restingTime(b.kind) : now - a.since)) {
+          c
+            ..save()
+            ..globalAlpha = o.alpha * a.weight.x
+            ..translate(b.x + o.x * b.size, b.y + o.y * b.size)
+            ..rotate(o.turn * m.pi / 180)
+            ..scale(o.size * b.size / 100, o.size * b.size / 100)
+            ..translate(-50, -50);
+          b.kind.looks[o.look].shapes.forEach(draw);
+          c.restore();
+        }
       });
     }
   }

@@ -30,6 +30,10 @@ typedef Remark = ({int line, String text, String problem, bool wrong});
         if (!known.contains(to)) odd(top + i, line, 'nothing here is called "$to", so it will look calm');
       }
     }
+    for (final (:line, :says) in adviceFor(art)) {
+      final at = d.text.split('\n').indexWhere((l) => l.trim().split(RegExp(r'\s+')).join(' ').startsWith(line));
+      odd(at < 0 ? top : top + at, at < 0 ? '@${art.name}' : d.text.split('\n')[at].trim(), says);
+    }
     final box = boundsOf(art.shapes.where((s) => s.kind != ShapeKind.clip));
     if (box != null && (box.r < 0 || box.b < 0 || box.l > art.width || box.t > art.height)) odd(top, '@${art.name}', 'all of it is off the canvas');
   }
@@ -46,9 +50,13 @@ Iterable<String> _leads(List<String> t) {
 
   return switch (t.first) {
     'start' => t.skip(1),
+    'show' => [
+      for (var i = 2; i < t.length; i++)
+        if (double.tryParse(t.elementAtOrNull(i + 1) ?? '') != null) t[i],
+    ],
     'when' => [t.last],
     'state' => [?after('then'), ?after('like')],
-    'on' => t.skip(2).takeWhile((w) => w != 'do'),
+    'on' => t.length > 3 && t[t.length - 2] == 'show' ? t.skip(2).take(t.length - 4) : t.skip(2).takeWhile((w) => w != 'do'),
     _ => const [],
   };
 }
